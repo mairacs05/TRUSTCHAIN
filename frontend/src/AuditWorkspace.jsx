@@ -1,3 +1,5 @@
+import BatchUpload from './BatchUpload'
+import { File, Files, FileArchive, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
 import {
   UploadCloud,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react'
 
 export default function AuditWorkspace() {
+  const [mode, setMode] = useState('single')
   const [file, setFile] = useState(null)
   const [expectedHash, setExpectedHash] = useState('')
   const [result, setResult] = useState(null)
@@ -48,7 +51,7 @@ export default function AuditWorkspace() {
       }
 
       const response = await fetch(
-        'http://127.0.0.1:8000/api/audit',
+        `${import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'}/api/audit`,
         {
           method: 'POST',
           body: formData,
@@ -106,7 +109,35 @@ export default function AuditWorkspace() {
         analysis using the TRUSTCHAIN security engine.
       </p>
 
-      <div className="audit-panel">
+      <div className="audit-mode-selector">
+  {[
+    { id: 'single', label: 'Single File', Icon: File },
+    { id: 'batch', label: 'Multiple Files', Icon: Files },
+    { id: 'zip', label: 'ZIP Archive', Icon: FileArchive },
+    { id: 'folder', label: 'Select Folder', Icon: FolderOpen },
+  ].map(({ id, label, Icon }) => (
+    <button
+      key={id}
+      type="button"
+      className={mode === id ? 'primary-button' : 'secondary-button'}
+      aria-pressed={mode === id}
+      disabled={loading}
+      onClick={() => {
+        setMode(id)
+        setFile(null)
+        setExpectedHash('')
+        setResult(null)
+        setError('')
+      }}
+    >
+      <Icon size={20} />
+      {label}
+    </button>
+  ))}
+</div>
+
+{mode === 'single' && (
+<div className="audit-panel">
 
         <div
           className={`upload-zone ${dragging ? 'dragging' : ''}`}
@@ -218,7 +249,9 @@ export default function AuditWorkspace() {
 
       </div>
 
-      {result && (
+      )}
+
+{mode === 'single' && result && (
         <div className="audit-results">
 
           <div className="results-header">
@@ -401,7 +434,9 @@ export default function AuditWorkspace() {
 
         </div>
       )}
-
+    {mode !== 'single' && (
+  <BatchUpload key={mode} mode={mode} />
+)}
     </section>
   )
 }
