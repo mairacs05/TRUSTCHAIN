@@ -1,0 +1,31 @@
+{
+    "policy_name": "TRUSTCHAIN Default Review Policy",
+    "policy_version": "1.0",
+    "enabled_rules": {
+        "SA-001": true,
+        "SA-002": true,
+        "SA-003": true
+    },
+    "ai_tools": [
+        "ChatGPT",
+        "OpenAI",
+        "Midjourney",
+        "DALL-E",
+        "Stable Diffusion",
+        "Adobe Firefly",
+        "Gemini",
+        "Claude"
+    ],
+    "filename_indicators": [
+        "ai-generated",
+        "ai_generated",
+        "chatgpt",
+        "midjourney",
+        "dalle",
+        "stable_diffusion"
+    ],
+    "restricted_tools": [
+        "Midjourney",
+        "ChatGPT"
+    ]
+}

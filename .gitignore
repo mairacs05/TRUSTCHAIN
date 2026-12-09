@@ -1,0 +1,18 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+.streamlit/secrets.toml
+.pytest_cache/
+uploads/
+temp/
+outputs/
+models/
+samples/private/
+
+# Frontend and backup files
+node_modules/
+dist/
+*.backup
+*.bak

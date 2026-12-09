@@ -1,0 +1,407 @@
+import { useState } from 'react'
+import {
+  UploadCloud,
+  ShieldCheck,
+  Fingerprint,
+  FileSearch,
+  AlertTriangle,
+  LoaderCircle,
+  Download,
+  X,
+} from 'lucide-react'
+
+export default function AuditWorkspace() {
+  const [file, setFile] = useState(null)
+  const [expectedHash, setExpectedHash] = useState('')
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [dragging, setDragging] = useState(false)
+
+  function selectFile(selectedFile) {
+    if (!selectedFile || loading) return
+    setFile(selectedFile)
+    setResult(null)
+    setError('')
+  }
+
+  async function runAudit() {
+    if (!file || loading) return
+
+    const reference = expectedHash.trim()
+
+    if (reference && !/^[a-fA-F0-9]{64}$/.test(reference)) {
+      setError('Enter a valid 64-character SHA-256 hash.')
+      return
+    }
+
+    setLoading(true)
+    setError('')
+    setResult(null)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      if (reference) {
+        formData.append('expected_hash', reference)
+      }
+
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/audit',
+        {
+          method: 'POST',
+          body: formData,
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(`Audit request failed: ${response.status}`)
+      }
+
+      const data = await response.json()
+      setResult(data)
+    } catch (err) {
+      setError(
+        err.message +
+        '. Make sure the Python API is running and accessible.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function downloadReport() {
+    if (!result) return
+
+    const blob = new Blob(
+      [JSON.stringify(result, null, 2)],
+      { type: 'application/json' }
+    )
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = `TRUSTCHAIN-${result.file_id}.json`
+    link.click()
+
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <section id="workspace" className="audit-workspace">
+
+      <div className="section-label">
+        03 / SECURITY WORKSPACE
+      </div>
+
+      <h2>
+        Investigate with{' '}
+        <span className="gradient-text">confidence.</span>
+      </h2>
+
+      <p className="section-description">
+        Submit digital content for evidence-based security
+        analysis using the TRUSTCHAIN security engine.
+      </p>
+
+      <div className="audit-panel">
+
+        <div
+          className={`upload-zone ${dragging ? 'dragging' : ''}`}
+          onDragOver={(event) => {
+            event.preventDefault()
+            if (!loading) setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault()
+            setDragging(false)
+            selectFile(event.dataTransfer.files[0])
+          }}
+        >
+          <UploadCloud size={48} />
+
+          <h3>Upload digital evidence</h3>
+
+          <p>Drag and drop a file or browse your device.</p>
+
+          <label className="secondary-button">
+            Browse Files
+
+            <input
+              type="file"
+              accept=".pdf,.docx,.png,.jpg,.jpeg,.txt"
+              disabled={loading}
+              hidden
+              onChange={(event) => {
+                selectFile(event.target.files[0])
+                event.target.value = ''
+              }}
+            />
+          </label>
+
+          <small>PDF, DOCX, PNG, JPG, JPEG, TXT</small>
+        </div>
+
+        {file && (
+          <div className="selected-file">
+            <FileSearch size={24} />
+
+            <div>
+              <strong>{file.name}</strong>
+              <p>{(file.size / 1024).toFixed(2)} KB</p>
+            </div>
+
+            <button
+              type="button"
+              disabled={loading}
+              aria-label="Remove selected file"
+              onClick={() => {
+                setFile(null)
+                setResult(null)
+                setError('')
+              }}
+            >
+              <X size={20} />
+            </button>
+          </div>
+        )}
+
+        <div className="reference-field">
+          <label htmlFor="reference-hash">
+            Trusted SHA-256 Reference (Optional)
+          </label>
+
+          <input
+            id="reference-hash"
+            type="text"
+            placeholder="Enter a trusted reference hash"
+            value={expectedHash}
+            disabled={loading}
+            onChange={(event) =>
+              setExpectedHash(event.target.value)
+            }
+          />
+
+          <small>
+            Compare the uploaded file against a known
+            SHA-256 fingerprint.
+          </small>
+        </div>
+
+        {error && (
+          <div className="audit-error" role="alert">
+            <AlertTriangle size={20} />
+            {error}
+          </div>
+        )}
+
+        <button
+          className="primary-button audit-button"
+          onClick={runAudit}
+          disabled={!file || loading}
+        >
+          {loading ? (
+            <>
+              <LoaderCircle className="spinner" size={20} />
+              Analyzing evidence...
+            </>
+          ) : (
+            <>
+              <ShieldCheck size={20} />
+              Run Security Audit
+            </>
+          )}
+        </button>
+
+      </div>
+
+      {result && (
+        <div className="audit-results">
+
+          <div className="results-header">
+            <div>
+              <div className="section-label">
+                AUDIT EVIDENCE
+              </div>
+              <h3>Security Analysis Report</h3>
+            </div>
+
+            <button
+              className="secondary-button"
+              onClick={downloadReport}
+            >
+              <Download size={18} />
+              Export JSON
+            </button>
+          </div>
+
+          <div className="audit-summary-grid">
+
+            <article className="audit-stat">
+              <span>SCAN STATUS</span>
+              <strong>{result.scan_status}</strong>
+            </article>
+
+            <article className="audit-stat">
+              <span>POLICY FLAGS</span>
+              <strong>
+                {result.rule_flags?.length ?? 0}
+              </strong>
+            </article>
+
+            <article className="audit-stat">
+              <span>INTEGRITY STATUS</span>
+              <strong>
+                {result.integrity_result?.status ??
+                  'Not assessed'}
+              </strong>
+            </article>
+
+            <article className="audit-stat">
+              <span>TRUST SCORE</span>
+              <strong>
+                {result.score ?? 'Not assessed'}
+              </strong>
+            </article>
+
+          </div>
+
+          <div className="evidence-card">
+            <h3>
+              <ShieldCheck size={22} />
+              Audit Verdict
+            </h3>
+
+            <p>{result.verdict}</p>
+          </div>
+
+          <div className="evidence-card">
+            <h3>
+              <Fingerprint size={22} />
+              SHA-256 Fingerprint
+            </h3>
+
+            <code className="hash-value">
+              {result.sha256 ?? 'Unavailable'}
+            </code>
+          </div>
+
+          <div className="evidence-card">
+            <h3>
+              <FileSearch size={22} />
+              Extracted Metadata
+            </h3>
+
+            {Object.keys(result.metadata ?? {}).length ? (
+              <div className="metadata-table">
+                {Object.entries(result.metadata).map(
+                  ([key, value]) => (
+                    <div className="metadata-row" key={key}>
+                      <span>{key.replaceAll('_', ' ')}</span>
+                      <strong>
+                        {typeof value === 'object'
+                          ? JSON.stringify(value)
+                          : String(value)}
+                      </strong>
+                    </div>
+                  )
+                )}
+              </div>
+            ) : (
+              <p>No metadata available.</p>
+            )}
+          </div>
+
+          <div className="evidence-card">
+            <h3>
+              <AlertTriangle size={22} />
+              Shadow-AI Policy Assessment
+            </h3>
+
+            {result.rule_status !== 'success' ? (
+              <p>Policy assessment incomplete.</p>
+            ) : result.rule_flags?.length ? (
+              result.rule_flags.map((flag, index) => (
+                <div
+                  className="policy-flag"
+                  key={`${flag.rule_id}-${index}`}
+                >
+                  <strong>
+                    {flag.rule_id} — {flag.category}
+                  </strong>
+
+                  <span className="severity-label">
+                    {flag.severity}
+                  </span>
+
+                  <p>{flag.reason}</p>
+
+                  <small>
+                    Indicators:{' '}
+                    {flag.matched_indicators?.join(', ')}
+                  </small>
+                </div>
+              ))
+            ) : (
+              <p>No configured policy indicators detected.</p>
+            )}
+
+            <small>
+              Policy indicators alone do not establish
+              AI-generated content.
+            </small>
+          </div>
+
+          <div className="evidence-card">
+            <h3>Evidence Coverage</h3>
+
+            <p>
+              Available:{' '}
+              {result.evidence_coverage?.available?.join(', ')
+                || 'None'}
+            </p>
+
+            <p>
+              Missing:{' '}
+              {result.evidence_coverage?.missing?.join(', ')
+                || 'None listed'}
+            </p>
+
+            <p>
+              C2PA assessment:{' '}
+              {result.c2pa_result?.status}
+            </p>
+
+            <p>
+              AI detection:{' '}
+              {result.ai_result?.status}
+            </p>
+          </div>
+
+          {!!result.warnings?.length && (
+            <div className="evidence-card">
+              <h3>Security Warnings</h3>
+
+              {result.warnings.map((warning, index) => (
+                <p key={index}>{warning}</p>
+              ))}
+            </div>
+          )}
+
+          <div className="evidence-card">
+            <h3>Security Recommendations</h3>
+
+            {result.recommendations?.map((item, index) => (
+              <p key={index}>{item}</p>
+            ))}
+          </div>
+
+        </div>
+      )}
+
+    </section>
+  )
+}
