@@ -1,4 +1,4 @@
-import { formatMetadataLabel, formatMetadataValue } from './metadataDisplay'
+import { formatMetadataLabel, formatMetadataValue, formatDate, formatNumber, formatBytes, formatScore } from './displayFormat.js'
 import { formatLabel } from './formatLabels'
 import BatchUpload from './BatchUpload'
 import ScanSettings, { defaultPreferences } from './ScanSettings'
@@ -236,7 +236,7 @@ export default function AuditWorkspace() {
 
             <div>
               <strong>{file.name}</strong>
-              <p>{(file.size / 1024).toFixed(2)} KB</p>
+              <p>{formatBytes(file.size)}</p>
             </div>
 
             <button
@@ -329,27 +329,27 @@ export default function AuditWorkspace() {
 
             <article className="audit-stat">
               <span>SCAN STATUS</span>
-              <strong>{result.scan_status}</strong>
+              <strong>{formatLabel(result.scan_status)}</strong>
             </article>
 
             <article className="audit-stat">
               <span>POLICY FLAGS</span>
               <strong>
-                {result.rule_flags?.length ?? 0}
+                {formatNumber(result.rule_flags?.length ?? 0)}
               </strong>
             </article>
 
             <article className="audit-stat">
               <span>INTEGRITY STATUS</span>
               <strong>
-                {formatLabel(formatLabel(result.integrity_result?.status))}
+                {formatLabel(result.integrity_result?.status)}
               </strong>
             </article>
 
             <article className="audit-stat">
               <span>TRUST SCORE</span>
               <strong>
-                {result.score ?? 'Not assessed'}
+                {formatScore(result.score)}
               </strong>
             </article>
 
@@ -361,7 +361,7 @@ export default function AuditWorkspace() {
               Audit Verdict
             </h3>
 
-            <p>{result.verdict}</p>
+            <p>{formatLabel(result.verdict)}</p>
           </div>
 
           <div className="evidence-card">
@@ -417,11 +417,11 @@ export default function AuditWorkspace() {
                   key={`${flag.rule_id}-${index}`}
                 >
                   <strong>
-                    {flag.rule_id} - {flag.category}
+                    {flag.rule_id} - {formatLabel(flag.category)}
                   </strong>
 
                   <span className="severity-label">
-                    {flag.severity}
+                    {formatLabel(flag.severity)}
                   </span>
 
                   <p>{flag.reason}</p>
@@ -459,12 +459,12 @@ export default function AuditWorkspace() {
 
             <p>
               C2PA assessment:{' '}
-              {formatLabel(formatLabel(result.c2pa_result?.status))}
+              {formatLabel(result.c2pa_result?.status)}
             </p>
 
             <p>
               AI detection:{' '}
-              {formatLabel(formatLabel(result.ai_result?.status))}
+              {formatLabel(result.ai_result?.status)}
             </p>
           </div>
 

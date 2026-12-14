@@ -1,4 +1,4 @@
-import { formatMetadataLabel, formatMetadataValue } from './metadataDisplay'
+import { formatMetadataLabel, formatMetadataValue, formatDate, formatNumber, formatBytes, formatScore } from './displayFormat.js'
 import { formatLabel } from './formatLabels'
 
 import { useState } from 'react'
@@ -285,11 +285,11 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
           }}>
             <div>
               <strong>
-                {files.length} file(s) selected
+                {formatNumber(files.length)} file(s) selected
               </strong>
 
               <p>
-                Total size: {(totalSize / MB).toFixed(2)} MB
+                Total size: {formatBytes(totalSize)}
               </p>
             </div>
 
@@ -329,7 +329,7 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
                 </strong>
 
                 <p>
-                  {(file.size / 1024).toFixed(2)} KB
+                  {formatBytes(file.size)}
                 </p>
               </div>
 
@@ -414,17 +414,17 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
               Assessment Overview
             </h3>
 
-            <p>Scan status: {result.status}</p>
+            <p>Scan status: {formatLabel(result.status)}</p>
 
             <p>Batch ID: {result.batch_id}</p>
 
             <p>
-              Scan time: {result.scan_timestamp}
+              Scan time: {formatDate(result.scan_timestamp)}
             </p>
 
             {result.ingestion_status && (
               <p>
-                ZIP ingestion: {result.ingestion_status}
+                ZIP ingestion: {formatLabel(result.ingestion_status)}
               </p>
             )}
           </div>
@@ -440,7 +440,7 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
                     {key.replaceAll('_', ' ').toUpperCase()}
                   </span>
 
-                  <strong>{value}</strong>
+                  <strong>{formatNumber(value)}</strong>
                 </article>
               )
             )}
@@ -474,29 +474,29 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
 
                 <div className="batch-file-evidence" style={{ marginTop: 16 }}>
 
-                  <p>Verdict: {item.verdict}</p>
+                  <p>Verdict: {formatLabel(item.verdict)}</p>
 
                   <p>
                     Trust score: {
-                      item.score ?? 'Not assessed'
+                      formatScore(item.score)
                     }
                   </p>
 
                   <p>
                     Integrity: {
-                      formatLabel(formatLabel(item.integrity_result?.status))
+                      formatLabel(item.integrity_result?.status)
                     }
                   </p>
 
                   <p>
                     C2PA: {
-                      formatLabel(formatLabel(item.c2pa_result?.status))
+                      formatLabel(item.c2pa_result?.status)
                     }
                   </p>
 
                   <p>
                     AI assessment: {
-                      formatLabel(formatLabel(item.ai_result?.status))
+                      formatLabel(item.ai_result?.status)
                     }
                   </p>
 
@@ -526,9 +526,7 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
                             </span>
 
                             <strong>
-                              {typeof value === 'object'
-                                ? JSON.stringify(value)
-                                : String(value ?? '')}
+                              {formatMetadataValue(value)}
                             </strong>
                           </div>
                         ))}
@@ -551,11 +549,11 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
                         key={`${flag.rule_id}-${i}`}
                       >
                         <strong>
-                          {flag.rule_id} - {flag.category}
+                          {flag.rule_id} - {formatLabel(flag.category)}
                         </strong>
 
                         <span className="severity-label">
-                          {flag.severity}
+                          {formatLabel(flag.severity)}
                         </span>
 
                         <p>{flag.reason}</p>
@@ -617,7 +615,7 @@ export default function BatchUpload({ mode = 'batch', preferences }) {
                   style={{ marginBottom: 20 }}
                 >
                   <strong>
-                    {group.count} identical files detected
+                    {formatNumber(group.count)} identical files detected
                   </strong>
 
                   <code className="hash-value">
