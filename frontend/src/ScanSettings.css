@@ -1,0 +1,129 @@
+.scan-settings {
+  margin: 24px 0;
+  border: 1px solid rgba(185, 28, 53, 0.25);
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    rgba(185, 28, 53, 0.08),
+    rgba(255, 83, 103, 0.035)
+  );
+  overflow: hidden;
+}
+
+.scan-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  cursor: pointer;
+  color: #ffb3bd;
+  list-style: none;
+}
+
+.scan-settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.scan-settings summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 24px;
+}
+
+.scan-settings[open] summary::after {
+  content: '-';
+}
+
+.scan-settings summary strong {
+  display: block;
+  color: #f1f5f9;
+  font-size: 15px;
+}
+
+.scan-settings small {
+  display: block;
+  color: #aaa0a7;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.scan-settings-body {
+  padding: 0 22px 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.settings-group {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 12px;
+  background: rgba(23, 16, 21, 0.55);
+}
+
+.settings-group h4 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.format-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.format-options label,
+.rule-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #cbd5e1;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.scan-settings input[type="checkbox"] {
+  accent-color: #b91c35;
+  width: 16px;
+  height: 16px;
+}
+
+.scan-settings select {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #181015;
+  border: 1px solid #493039;
+  border-radius: 8px;
+  color: #e2e8f0;
+}
+
+.rule-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.locked-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  color: #cbd5e1;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.locked-check svg {
+  color: #ff5367;
+}
+
+@media (max-width: 700px) {
+  .scan-settings-body {
+    grid-template-columns: 1fr;
+    padding: 0 14px 14px;
+  }
+}

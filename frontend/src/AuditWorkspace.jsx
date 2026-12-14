@@ -1,4 +1,7 @@
+import { formatMetadataLabel, formatMetadataValue } from './metadataDisplay'
+import { formatLabel } from './formatLabels'
 import BatchUpload from './BatchUpload'
+import ScanSettings, { defaultPreferences } from './ScanSettings'
 import { File, Files, FileArchive, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -14,6 +17,30 @@ import {
 
 export default function AuditWorkspace() {
   const [mode, setMode] = useState('single')
+  const [preferences, setPreferencesState] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('trustchain-preferences-v1')
+
+      return saved
+        ? { ...defaultPreferences, ...JSON.parse(saved) }
+        : defaultPreferences
+    } catch {
+      return defaultPreferences
+    }
+  })
+
+  function setPreferences(nextPreferences) {
+    setPreferencesState(nextPreferences)
+
+    try {
+      sessionStorage.setItem(
+        'trustchain-preferences-v1',
+        JSON.stringify(nextPreferences)
+      )
+    } catch {
+      // Continue normally if browser storage is unavailable.
+    }
+  }
   const [file, setFile] = useState(null)
   const [expectedHash, setExpectedHash] = useState('')
   const [result, setResult] = useState(null)
@@ -23,6 +50,27 @@ export default function AuditWorkspace() {
 
   function selectFile(selectedFile) {
     if (!selectedFile || loading) return
+
+    if (selectedFile.size > 100 * 1024 * 1024) {
+      setFile(null)
+      setResult(null)
+      setError('File exceeds the 100 MB limit.')
+      return
+    }
+
+    if (selectedFile.size === 0) {
+      setFile(null)
+      setResult(null)
+      setError('Empty files are not supported.')
+      return
+    }
+
+    if (!/\.(pdf|docx|png|jpg|jpeg|txt)$/i.test(selectedFile.name)) {
+      setFile(null)
+      setResult(null)
+      setError('Unsupported file format.')
+      return
+    }
     setFile(selectedFile)
     setResult(null)
     setError('')
@@ -45,6 +93,7 @@ export default function AuditWorkspace() {
     try {
       const formData = new FormData()
       formData.append('file', file)
+      formData.append('preferences', JSON.stringify(preferences))
 
       if (reference) {
         formData.append('expected_hash', reference)
@@ -108,6 +157,11 @@ export default function AuditWorkspace() {
         Submit digital content for evidence-based security
         analysis using the TRUSTCHAIN security engine.
       </p>
+
+      <ScanSettings
+        value={preferences}
+        onChange={setPreferences}
+      />
 
       <div className="audit-mode-selector">
   {[
@@ -288,8 +342,7 @@ export default function AuditWorkspace() {
             <article className="audit-stat">
               <span>INTEGRITY STATUS</span>
               <strong>
-                {result.integrity_result?.status ??
-                  'Not assessed'}
+                {formatLabel(formatLabel(result.integrity_result?.status))}
               </strong>
             </article>
 
@@ -327,17 +380,18 @@ export default function AuditWorkspace() {
               <FileSearch size={22} />
               Extracted Metadata
             </h3>
+<p className="metadata-disclaimer">
+  Embedded metadata is extracted from the original file and may be outdated, modified, or inaccurate. It does not independently establish authenticity.
+</p>
 
             {Object.keys(result.metadata ?? {}).length ? (
               <div className="metadata-table">
                 {Object.entries(result.metadata).map(
                   ([key, value]) => (
                     <div className="metadata-row" key={key}>
-                      <span>{key.replaceAll('_', ' ')}</span>
+                      <span>{formatMetadataLabel(key)}</span>
                       <strong>
-                        {typeof value === 'object'
-                          ? JSON.stringify(value)
-                          : String(value)}
+                        {formatMetadataValue(value)}
                       </strong>
                     </div>
                   )
@@ -363,7 +417,7 @@ export default function AuditWorkspace() {
                   key={`${flag.rule_id}-${index}`}
                 >
                   <strong>
-                    {flag.rule_id} — {flag.category}
+                    {flag.rule_id} - {flag.category}
                   </strong>
 
                   <span className="severity-label">
@@ -393,24 +447,24 @@ export default function AuditWorkspace() {
 
             <p>
               Available:{' '}
-              {result.evidence_coverage?.available?.join(', ')
+              {result.evidence_coverage?.available?.map(formatLabel).join(', ')
                 || 'None'}
             </p>
 
             <p>
               Missing:{' '}
-              {result.evidence_coverage?.missing?.join(', ')
+              {result.evidence_coverage?.missing?.map(formatLabel).join(', ')
                 || 'None listed'}
             </p>
 
             <p>
               C2PA assessment:{' '}
-              {result.c2pa_result?.status}
+              {formatLabel(formatLabel(result.c2pa_result?.status))}
             </p>
 
             <p>
               AI detection:{' '}
-              {result.ai_result?.status}
+              {formatLabel(formatLabel(result.ai_result?.status))}
             </p>
           </div>
 
@@ -435,7 +489,7 @@ export default function AuditWorkspace() {
         </div>
       )}
     {mode !== 'single' && (
-  <BatchUpload key={mode} mode={mode} />
+  <BatchUpload key={mode} mode={mode} preferences={preferences} />
 )}
     </section>
   )

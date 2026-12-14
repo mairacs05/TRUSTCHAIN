@@ -8,7 +8,7 @@ ALLOWED_EXTENSIONS = {
     ".pdf", ".png", ".jpg", ".jpeg", ".txt", ".docx"
 }
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
+MAX_FILE_SIZE = 100 * 1024 * 1024
 
 
 def validate_file(filename: str, data: bytes) -> dict:
@@ -30,7 +30,7 @@ def validate_file(filename: str, data: bytes) -> dict:
         return result(False, "Empty file rejected.")
 
     if len(data) > MAX_FILE_SIZE:
-        return result(False, "File exceeds 10 MB limit.")
+        return result(False, "File exceeds 100 MB limit.")
 
     try:
         if extension == ".pdf":

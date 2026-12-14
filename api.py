@@ -3,6 +3,20 @@ from fastapi import FastAPI, File, UploadFile, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 from core.pipeline import audit_file
+from core.preferences import normalize_preferences
+import json
+
+
+def parse_preferences(raw):
+    try:
+        return normalize_preferences(
+            json.loads(raw) if raw else None
+        )
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid scan preferences."
+        )
 
 app = FastAPI(
     title="TRUSTCHAIN Security API",
@@ -10,7 +24,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
+MAX_FILE_SIZE = 100 * 1024 * 1024
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,7 +59,8 @@ def health_check():
 @app.post("/api/audit")
 async def security_audit(
     file: UploadFile = File(...),
-    expected_hash: str | None = Form(None)
+    expected_hash: str | None = Form(None),
+    preferences: str | None = Form(None)
 ):
     try:
         data = await file.read(MAX_FILE_SIZE + 1)
@@ -53,7 +68,7 @@ async def security_audit(
         if len(data) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=413,
-                detail="File exceeds 10 MB limit."
+                detail="File exceeds 100 MB limit."
             )
 
         filename = (file.filename or "unknown").replace(
@@ -69,7 +84,8 @@ async def security_audit(
             audit_file,
             filename,
             data,
-            reference
+            reference,
+            parse_preferences(preferences)
         )
 
         return result
@@ -80,14 +96,15 @@ async def security_audit(
 from core.batch import audit_batch
 from core.ingestion import ingest_zip
 
-MAX_BATCH_FILES = 50
-MAX_BATCH_SIZE = 50 * 1024 * 1024
-MAX_ZIP_SIZE = 20 * 1024 * 1024
+MAX_BATCH_FILES = 200
+MAX_BATCH_SIZE = 500 * 1024 * 1024
+MAX_ZIP_SIZE = 250 * 1024 * 1024
 
 
 @app.post("/api/audit/batch")
 async def batch_security_audit(
-    files: list[UploadFile] = File(...)
+    files: list[UploadFile] = File(...),
+    preferences: str | None = Form(None)
 ):
     accepted = []
     rejected = []
@@ -97,7 +114,7 @@ async def batch_security_audit(
         if len(files) > MAX_BATCH_FILES:
             raise HTTPException(
                 status_code=413,
-                detail="Maximum 50 files per batch."
+                detail="Maximum 200 files per batch."
             )
 
         for file in files:
@@ -113,13 +130,13 @@ async def batch_security_audit(
             if total_size > MAX_BATCH_SIZE:
                 raise HTTPException(
                     status_code=413,
-                    detail="Batch exceeds 50 MB limit."
+                    detail="Batch exceeds 500 MB limit."
                 )
 
             if len(data) > MAX_FILE_SIZE:
                 rejected.append({
                     "filename": filename,
-                    "reason": "File exceeds 10 MB limit."
+                    "reason": "File exceeds 100 MB limit."
                 })
                 continue
 
@@ -131,7 +148,9 @@ async def batch_security_audit(
         return await run_in_threadpool(
             audit_batch,
             accepted,
-            rejected
+            rejected,
+            None,
+            parse_preferences(preferences)
         )
 
     finally:
@@ -141,7 +160,8 @@ async def batch_security_audit(
 
 @app.post("/api/audit/zip")
 async def zip_security_audit(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    preferences: str | None = Form(None)
 ):
     try:
         data = await file.read(MAX_ZIP_SIZE + 1)
@@ -149,7 +169,7 @@ async def zip_security_audit(
         if len(data) > MAX_ZIP_SIZE:
             raise HTTPException(
                 status_code=413,
-                detail="ZIP exceeds 20 MB limit."
+                detail="ZIP exceeds 250 MB limit."
             )
 
         if not (file.filename or "").lower().endswith(".zip"):
@@ -167,7 +187,8 @@ async def zip_security_audit(
             audit_batch,
             ingestion["accepted"],
             ingestion["rejected"],
-            ingestion["warnings"]
+            ingestion["warnings"],
+            parse_preferences(preferences)
         )
 
         result["source"] = "zip"
@@ -177,4 +198,3 @@ async def zip_security_audit(
 
     finally:
         await file.close()
-

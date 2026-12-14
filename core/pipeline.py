@@ -3,11 +3,19 @@ from core.validation import validate_file
 from core.metadata import extract_metadata
 from core.shadow_ai import analyze_shadow_ai
 from core.hashing import verify_integrity
+from core.preferences import (
+    normalize_preferences,
+    is_format_selected,
+    build_scan_policy
+)
 
 
-def audit_file(filename, data, expected_hash=None):
+def audit_file(filename, data, expected_hash=None, preferences=None):
 
     result = create_audit_result(filename)
+
+    preferences = normalize_preferences(preferences)
+    result["scan_preferences"] = preferences
 
     validation = validate_file(filename, data)
 
@@ -23,6 +31,14 @@ def audit_file(filename, data, expected_hash=None):
         result["scan_status"] = "rejected"
         result["verdict"] = "File rejected"
         result["warnings"].append(validation["message"])
+        return result
+
+    if not is_format_selected(filename, preferences):
+        result["scan_status"] = "rejected"
+        result["verdict"] = "File excluded"
+        result["warnings"].append(
+            "File format excluded by scan preferences."
+        )
         return result
 
     extracted = extract_metadata(filename, data)
@@ -64,12 +80,13 @@ def audit_file(filename, data, expected_hash=None):
                 "File differs from the supplied reference."
             )
 
+    result["metadata_status"] = extracted["status"]
+
     if extracted["status"] != "success":
-        result["scan_status"] = "partial"
         result["warnings"].append(
-            "Metadata extraction incomplete."
+            "Metadata or text extraction incomplete. "
+            "Available evidence will still be assessed."
         )
-        return result
 
     if result["metadata"]:
         result["evidence_coverage"]["available"].append(
@@ -78,7 +95,8 @@ def audit_file(filename, data, expected_hash=None):
 
     shadow = analyze_shadow_ai(
         filename,
-        extracted["metadata"]
+        extracted["metadata"],
+        policy=build_scan_policy(preferences)
     )
 
     result["rule_status"] = shadow["status"]
@@ -112,7 +130,7 @@ def audit_file(filename, data, expected_hash=None):
         "trust_scoring"
     ]
 
-    if not result["metadata"]:
+    if not result["metadata"] or extracted["status"] != "success":
         result["evidence_coverage"]["missing"].append(
             "metadata"
         )

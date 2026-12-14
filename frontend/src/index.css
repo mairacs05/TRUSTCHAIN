@@ -3,21 +3,21 @@
 :root {
   font-family: "Inter", "Segoe UI", sans-serif;
   color: #E8EDF5;
-  background: #070B14;
+  background: #080809;
 
-  --background: #070B14;
-  --surface: #111D35;
-  --blue: #3867FF;
-  --violet: #8B5CF6;
-  --teal: #00DCC8;
+  --background: #080809;
+  --surface: #211317;
+  --blue: #df2531;
+  --violet: #b91c35;
+  --teal: #ff5367;
   --text: #E8EDF5;
-  --muted: #94A3B8;
+  --muted: #aaa0a7;
 
   --aurora-gradient: linear-gradient(
     135deg,
-    #3867FF,
-    #8B5CF6,
-    #00DCC8
+    #df2531,
+    #b91c35,
+    #ff5367
   );
 
   font-synthesis: none;
@@ -54,7 +54,7 @@ a {
 }
 
 ::selection {
-  background: #8B5CF6;
+  background: #b91c35;
   color: white;
 }
 
@@ -66,8 +66,8 @@ a {
 }
 
 .glass-panel {
-  background: rgba(17, 29, 53, 0.65);
-  border: 1px solid rgba(139, 92, 246, 0.18);
+  background: rgba(33, 19, 23, 0.65);
+  border: 1px solid rgba(185, 28, 53, 0.18);
   backdrop-filter: blur(20px);
   border-radius: 20px;
 }
@@ -77,10 +77,10 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-  background: #070B14;
+  background: #080809;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #493039;
   border-radius: 10px;
 }

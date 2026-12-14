@@ -6,9 +6,9 @@ import stat
 from core.validation import validate_file, MAX_FILE_SIZE
 
 
-MAX_ARCHIVE_SIZE = 20 * 1024 * 1024
-MAX_TOTAL_SIZE = 50 * 1024 * 1024
-MAX_ENTRIES = 50
+MAX_ARCHIVE_SIZE = 250 * 1024 * 1024
+MAX_TOTAL_SIZE = 500 * 1024 * 1024
+MAX_ENTRIES = 200
 MAX_COMPRESSION_RATIO = 100
 
 
@@ -28,7 +28,7 @@ def ingest_zip(data: bytes) -> dict:
         return result
 
     if len(data) > MAX_ARCHIVE_SIZE:
-        return reject_archive("Archive exceeds 20 MB limit.")
+        return reject_archive("Archive exceeds 250 MB limit.")
 
     try:
         with ZipFile(BytesIO(data)) as archive:

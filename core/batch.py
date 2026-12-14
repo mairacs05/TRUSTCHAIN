@@ -4,10 +4,12 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from core.pipeline import audit_file
+from core.preferences import normalize_preferences
 
 
-def audit_batch(files, rejected=None, warnings=None):
+def audit_batch(files, rejected=None, warnings=None, preferences=None):
 
+    preferences = normalize_preferences(preferences)
     results = []
     hash_groups = defaultdict(list)
 
@@ -22,7 +24,7 @@ def audit_batch(files, rejected=None, warnings=None):
             result = audit_file(
                 filename,
                 item["data"],
-                item.get("expected_hash")
+                item.get("expected_hash"), preferences
             )
 
             results.append(result)
@@ -94,6 +96,7 @@ def audit_batch(files, rejected=None, warnings=None):
 
     return {
         "batch_id": str(uuid4()),
+        "scan_preferences": preferences,
 
         "scan_timestamp": datetime.now(
             timezone.utc

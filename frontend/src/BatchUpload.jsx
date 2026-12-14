@@ -1,4 +1,6 @@
-﻿
+import { formatMetadataLabel, formatMetadataValue } from './metadataDisplay'
+import { formatLabel } from './formatLabels'
+
 import { useState } from 'react'
 import {
   Files,
@@ -18,7 +20,7 @@ const API = (
 
 const MB = 1024 * 1024
 
-export default function BatchUpload({ mode = 'batch' }) {
+export default function BatchUpload({ mode = 'batch', preferences }) {
   const [files, setFiles] = useState([])
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -82,18 +84,18 @@ export default function BatchUpload({ mode = 'batch' }) {
         return
       }
 
-      if (files[0].size > 20 * MB) {
-        setError('ZIP exceeds the 20 MB limit.')
+      if (files[0].size > 250 * MB) {
+        setError('ZIP exceeds the 250 MB limit.')
         return
       }
     } else {
-      if (files.length > 50) {
-        setError('Maximum 50 files per batch.')
+      if (files.length > 200) {
+        setError('Maximum 200 files per batch.')
         return
       }
 
-      if (files.some(file => file.size > 10 * MB)) {
-        setError('Each file must be 10 MB or smaller.')
+      if (files.some(file => file.size > 100 * MB)) {
+        setError('Each file must be 100 MB or smaller.')
         return
       }
 
@@ -102,8 +104,8 @@ export default function BatchUpload({ mode = 'batch' }) {
         0
       )
 
-      if (totalSize > 50 * MB) {
-        setError('Batch exceeds the 50 MB limit.')
+      if (totalSize > 500 * MB) {
+        setError('Batch exceeds the 500 MB limit.')
         return
       }
     }
@@ -114,6 +116,7 @@ export default function BatchUpload({ mode = 'batch' }) {
 
     try {
       const form = new FormData()
+      form.append('preferences', JSON.stringify(preferences))
 
       if (isZip) {
         form.append('file', files[0])
@@ -260,13 +263,13 @@ export default function BatchUpload({ mode = 'batch' }) {
 
           <small>
             {isZip
-              ? 'ZIP ARCHIVE / MAXIMUM 20 MB'
+              ? 'ZIP ARCHIVE / MAXIMUM 250 MB'
               : 'PDF, DOCX, PNG, JPG, JPEG, TXT'}
           </small>
 
           <small>
             {!isZip &&
-              'Maximum 50 files, 10 MB each, 50 MB total'}
+              'Maximum 200 files, 100 MB each, 500 MB total'}
           </small>
         </div>
 
@@ -458,7 +461,7 @@ export default function BatchUpload({ mode = 'batch' }) {
                 key={item.file_id || index}
                 style={{
                   padding: '16px 0',
-                  borderBottom: '1px solid #263247',
+                  borderBottom: '1px solid rgba(223, 37, 49, 0.18)',
                 }}
               >
                 <summary style={{
@@ -466,10 +469,10 @@ export default function BatchUpload({ mode = 'batch' }) {
                   overflowWrap: 'anywhere',
                   fontWeight: 600,
                 }}>
-                  {item.filename} — {item.scan_status}
+                  {item.filename} - {formatLabel(item.scan_status)}
                 </summary>
 
-                <div style={{ marginTop: 16 }}>
+                <div className="batch-file-evidence" style={{ marginTop: 16 }}>
 
                   <p>Verdict: {item.verdict}</p>
 
@@ -481,22 +484,19 @@ export default function BatchUpload({ mode = 'batch' }) {
 
                   <p>
                     Integrity: {
-                      item.integrity_result?.status ??
-                      'Not assessed'
+                      formatLabel(formatLabel(item.integrity_result?.status))
                     }
                   </p>
 
                   <p>
                     C2PA: {
-                      item.c2pa_result?.status ??
-                      'Not assessed'
+                      formatLabel(formatLabel(item.c2pa_result?.status))
                     }
                   </p>
 
                   <p>
                     AI assessment: {
-                      item.ai_result?.status ??
-                      'Not assessed'
+                      formatLabel(formatLabel(item.ai_result?.status))
                     }
                   </p>
 
@@ -507,6 +507,9 @@ export default function BatchUpload({ mode = 'batch' }) {
                   </code>
 
                   <h4>Extracted Metadata</h4>
+<p className="metadata-disclaimer">
+  Embedded metadata is extracted from the original file and may be outdated, modified, or inaccurate. It does not independently establish authenticity.
+</p>
 
                   {Object.keys(item.metadata || {}).length
                     ? (
@@ -519,7 +522,7 @@ export default function BatchUpload({ mode = 'batch' }) {
                             key={key}
                           >
                             <span>
-                              {key.replaceAll('_', ' ')}
+                              {formatMetadataLabel(key)}
                             </span>
 
                             <strong>
@@ -548,7 +551,7 @@ export default function BatchUpload({ mode = 'batch' }) {
                         key={`${flag.rule_id}-${i}`}
                       >
                         <strong>
-                          {flag.rule_id} — {flag.category}
+                          {flag.rule_id} - {flag.category}
                         </strong>
 
                         <span className="severity-label">
@@ -576,14 +579,14 @@ export default function BatchUpload({ mode = 'batch' }) {
 
                   <p>
                     Available: {
-                      item.evidence_coverage?.available?.join(', ')
+                      item.evidence_coverage?.available?.map(formatLabel).join(', ')
                       || 'None'
                     }
                   </p>
 
                   <p>
                     Missing: {
-                      item.evidence_coverage?.missing?.join(', ')
+                      item.evidence_coverage?.missing?.map(formatLabel).join(', ')
                       || 'None listed'
                     }
                   </p>
@@ -673,4 +676,3 @@ export default function BatchUpload({ mode = 'batch' }) {
     </>
   )
 }
-

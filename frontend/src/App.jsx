@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import {
   ShieldCheck,
   Fingerprint,
@@ -12,6 +12,10 @@ import {
 } from 'lucide-react'
 import './App.css'
 import AuditWorkspace from './AuditWorkspace'
+import '@fontsource-variable/space-grotesk'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
+import './Crimson.css'
 
 const features = [
   {
@@ -39,6 +43,7 @@ const features = [
 
 function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <div className="trustchain">
       <div className="ambient-glow" />
 
@@ -99,7 +104,7 @@ function App() {
 
             <div className="security-note">
               <LockKeyhole size={15} />
-              Local-first architecture · Evidence-driven analysis
+              Local-first architecture | Evidence-driven analysis
             </div>
           </motion.div>
 
@@ -164,6 +169,13 @@ function App() {
               <motion.article
                 className="feature-card"
                 key={feature.number}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{
+                  duration: 0.55,
+                  delay: (Number(feature.number) - 1) * 0.1
+                }}
                 whileHover={{ y: -6 }}
               >
                 <div className="feature-top">
@@ -201,10 +213,11 @@ function App() {
       </main>
 
       <footer>
-        <span>TRUSTCHAIN — Information Security</span>
+        <span>TRUSTCHAIN | Information Security</span>
         <span>Maira Tehreem & Noor Fatima</span>
       </footer>
     </div>
+    </MotionConfig>
   )
 }
 
