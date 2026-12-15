@@ -24,6 +24,23 @@ function save(items) {
 export function ResultsProvider({ children }) {
   const [items, setItems] = useState(load)
   const [previews, setPreviews] = useState({})
+  const [batches, setBatches] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('trustchain-batches')) || []
+    } catch {
+      return []
+    }
+  })
+
+  const addBatch = useCallback(batch => {
+    setBatches(old => {
+      const next = [batch, ...old]
+      try {
+        sessionStorage.setItem('trustchain-batches', JSON.stringify(next))
+      } catch {}
+      return next
+    })
+  }, [])
 
   const add = useCallback((results, file) => {
     setItems(old => {
@@ -40,6 +57,10 @@ export function ResultsProvider({ children }) {
   const clear = useCallback(() => {
     setItems([])
     save([])
+    setBatches([])
+    try {
+      sessionStorage.removeItem('trustchain-batches')
+    } catch {}
     setPreviews(old => {
       Object.values(old).forEach(url => URL.revokeObjectURL(url))
       return {}
@@ -47,7 +68,7 @@ export function ResultsProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ items, previews, add, clear }), [items, previews, add, clear])
+    () => ({ items, previews, batches, addBatch, add, clear }), [items, previews, batches, addBatch, add, clear])
   return <Results.Provider value={value}>{children}</Results.Provider>
 }
 

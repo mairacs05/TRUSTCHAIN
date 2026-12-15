@@ -22,7 +22,7 @@ export default function Dots() {
     function draw(now) {
       mouse.y += (mouse.toY - mouse.y) * 0.05
       ctx.clearRect(0, 0, width, height)
-      ctx.fillStyle = '#4f80e8'
+      ctx.fillStyle = '#d83c50'
       const turn = (now / 1000) * 0.02
       const sin = Math.sin(turn)
       const cos = Math.cos(turn)

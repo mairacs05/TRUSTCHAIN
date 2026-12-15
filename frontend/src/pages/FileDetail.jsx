@@ -125,40 +125,42 @@ export default function FileDetail() {
           ))}
         </section>
 
-        <div className="side">
-          <section className="panel">
-            <h3>How the score was made</h3>
-            {result.score_breakdown.map(part => (
-              <div key={part.id} className={`part ${part.value == null ? 'off' : ''}`}>
-                <div><span>{part.name}</span><b>{part.value ?? 'No evidence'}</b></div>
-                <div className="bar"><i style={{ width: `${part.value ?? 0}%` }} /></div>
-                <span className="muted">{part.value == null ? 'Left out of the score' : `Weight ${part.weight * 100}%`}</span>
-              </div>
-            ))}
-            <p className="muted note">
-              A broken signature or hash limits the score to 20. Without proof of origin it cannot pass 70.
-            </p>
-          </section>
-          <section className="panel">
-            <h3>SHA-256 fingerprint</h3>
-            <code className="hash">{result.sha256}</code>
-            <button type="button" className="btn small ghost" onClick={copyHash}>
-              {copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'Copied' : 'Copy'}
-            </button>
-          </section>
-        </div>
+        <section className="panel score-panel">
+          <h3>How the score was made</h3>
+          {result.score_breakdown.map(part => (
+            <div key={part.id} className={`part ${part.value == null ? 'off' : ''}`}>
+              <div><span>{part.name}</span><b>{part.value ?? 'No evidence'}</b></div>
+              <div className="bar"><i style={{ width: `${part.value ?? 0}%` }} /></div>
+              <span className="muted">{part.value == null ? 'Left out of the score' : `Weight ${part.weight * 100}%`}</span>
+            </div>
+          ))}
+          <p className="muted note">
+            A broken signature or hash limits the score to 20. Without proof of origin it cannot pass 70.
+          </p>
+        </section>
 
         {details.length > 0 && (
           <section className="panel stored">
             <h3>Details stored in the file</h3>
             <dl>
               {details.map(([key, value]) => (
-                <div key={key}><dt>{formatMetadataLabel(key)}</dt><dd>{formatMetadataValue(value)}</dd></div>
+                <div key={key}>
+                  <dt>{formatMetadataLabel(key)}</dt>
+                  <dd>{formatMetadataValue(value)}</dd>
+                </div>
               ))}
             </dl>
             {result.warnings.map(text => <p key={text} className="muted note">{text}</p>)}
           </section>
         )}
+
+        <section className="panel fingerprint-panel">
+          <h3>SHA-256 fingerprint</h3>
+          <code className="hash">{result.sha256}</code>
+          <button type="button" className="btn small ghost" onClick={copyHash}>
+            {copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'Copied' : 'Copy'}
+          </button>
+        </section>
       </div>
     </div>
   )

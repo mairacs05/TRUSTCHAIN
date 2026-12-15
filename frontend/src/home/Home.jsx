@@ -45,7 +45,7 @@ export default function Home() {
         <Dots />
         <div className="wrap hero-grid">
           <div className="hero-text">
-            <h1>See what a file is hiding.</h1>
+            <h1>See what a file is <span className="crimson-word">hiding.</span></h1>
             <p>
               TRUSTCHAIN takes a photo or document apart, layer by layer,
               and shows you the proof.
