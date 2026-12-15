@@ -1,21 +1,19 @@
-import { Check, Loader, TriangleAlert, X } from 'lucide-react'
+import { Check, Loader, TriangleAlert, X, FileText, Files, FileArchive, FolderOpen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { scanFile, scanZip } from '../audit.js'
+import { scanFile, scanZip, scanBatch } from '../audit.js'
 import { formatBytes } from '../displayFormat.js'
 import { useResults } from '../results.jsx'
 
+import ScanSettings, { loadPreferences, savePreferences } from '../ScanSettings.jsx'
+
 const MODES = {
-  files: { name: 'Files', title: 'Drop files here', button: 'Choose files', hint: 'PNG, JPG, PDF, DOCX, PPTX or TXT, up to 100 MB each' },
-  zip: { name: 'ZIP', title: 'Drop a ZIP here', button: 'Choose a ZIP', hint: 'Up to 250 MB and 200 files' },
-  folder: { name: 'Folder', title: 'Pick a folder to scan', button: 'Choose a folder', hint: 'Every PNG, JPG, PDF, DOCX, PPTX and TXT inside it' },
+  single: { name: 'Single file', icon: FileText, title: 'Drop one file here', button: 'Choose a file', hint: 'Audit one document or image, up to 100 MB' },
+  files: { name: 'Multiple files', icon: Files, title: 'Drop files here', button: 'Choose files', hint: 'PNG, JPG, PDF, DOCX, PPTX or TXT, up to 100 MB each' },
+  zip: { name: 'ZIP archive', icon: FileArchive, title: 'Drop a ZIP here', button: 'Choose a ZIP', hint: 'Up to 250 MB and 200 files' },
+  folder: { name: 'Folder', icon: FolderOpen, title: 'Pick a folder to scan', button: 'Choose a folder', hint: 'Every PNG, JPG, PDF, DOCX, PPTX and TXT inside it' },
 }
-const ACCEPT = '.png,.jpg,.jpeg,.pdf,.docx,.pptx,.txt'
-const SUPPORTED = /\.(png|jpe?g|pdf|docx|pptx|txt)$/i
-const LEVELS = {
-  standard: ['All rules', 'Looks for every AI tool trace, also in file names.'],
-  low: ['Only banned tools', 'Reports only tools your policy does not allow.'],
-}
+
 const STEPS = ['Checking the file type', 'Making the fingerprint', 'Reading the signature', 'Looking for AI content']
 
 function Scanning() {
@@ -58,15 +56,17 @@ function QueueItem({ item }) {
 }
 
 export default function Scan() {
-  const [mode, setMode] = useState('files')
+  const [mode, setMode] = useState('single')
   const [queue, setQueue] = useState([])
+
   const [busy, setBusy] = useState(false)
   const [over, setOver] = useState(false)
   const [hash, setHash] = useState('')
-  const [level, setLevel] = useState('standard')
+  const [preferences, setPreferences] = useState(loadPreferences)
+  useEffect(() => savePreferences(preferences), [preferences])
   const [problem, setProblem] = useState('')
   const input = useRef(null)
-  const { add } = useResults()
+  const { add, addBatch } = useResults()
   const navigate = useNavigate()
   const current = MODES[mode]
   const badHash = hash.trim() !== '' && !/^[0-9a-f]{64}$/i.test(hash.trim())
@@ -80,36 +80,70 @@ export default function Scan() {
     let files = [...list]
     setProblem('')
     if (busy || !files.length) return
-    if (mode === 'folder') {
-      files = files.filter(file => SUPPORTED.test(file.name))
-      if (!files.length) return setProblem('This folder has no PNG, JPG, PDF, DOCX, PPTX or TXT files.')
-    }
+    if (mode === 'single' && files.length !== 1) return setProblem('Choose exactly one file.')
+
     if (mode === 'zip' && !/\.zip$/i.test(files[0].name)) {
       return setProblem('Please choose a ZIP file.')
     }
     if (badHash) return setProblem('A SHA-256 code has 64 letters and numbers. Fix it or clear the box.')
-    if (hash.trim() && (mode !== 'files' || files.length > 1)) {
+    if (hash.trim() && (mode !== 'single' || files.length > 1)) {
       return setProblem('A trusted hash works for one file only. Choose one file or clear the box.')
     }
     if (mode === 'zip') files = files.slice(0, 1)
+
 
     setBusy(true)
     setQueue(files.map(file => ({ file, state: 'waiting' })))
     const update = (i, change) => setQueue(old =>
       old.map((item, j) => (j === i ? { ...item, ...change } : item)))
-    const preferences = { sensitivity: level }
+    // Use the selected scan preferences for every request.
     const finished = []
     let failed = false
+
+    if (mode === 'files' || mode === 'folder') {
+      setQueue(files.map(file => ({ file, state: 'scanning' })))
+
+      try {
+        const batch = await scanBatch(files, preferences)
+        addBatch(batch)
+
+        const accepted = batch.results.filter(
+          result => result.scan_status !== 'rejected'
+        )
+
+        add(accepted)
+        navigate('/results')
+
+        setQueue(files.map(file => ({
+          file,
+          state: batch.status === 'success' ? 'done' : batch.status === 'rejected' ? 'error' : 'partial',
+          note: 'Batch processed - see results',
+        })))
+      } catch (error) {
+        setProblem(error.message)
+        setQueue(files.map(file => ({
+          file,
+          state: 'error',
+          note: error.message,
+        })))
+      } finally {
+        setBusy(false)
+      }
+
+      return
+    }
 
     for (const [i, file] of files.entries()) {
       update(i, { state: 'scanning' })
       try {
         if (mode === 'zip') {
           const batch = await scanZip(file, preferences)
-          const skipped = batch.rejected.length
-          add(batch.results)
-          finished.push(...batch.results)
-          if (!batch.results.length) {
+          addBatch(batch)
+          navigate('/results')
+          const skipped = batch.summary.rejected_files
+          add(batch.results.filter(r => r.scan_status !== 'rejected'))
+          finished.push(...batch.results.filter(r => r.scan_status !== 'rejected'))
+          if (!batch.summary.accepted_files) {
             throw new Error(batch.warnings[0] || batch.rejected[0]?.reason || 'No files could be read.')
           }
           update(i, {
@@ -123,7 +157,7 @@ export default function Scan() {
           if (result.scan_status === 'rejected') throw new Error(result.warnings[0])
           add([result], file)
           finished.push(result)
-          update(i, { state: 'done', note: result.verdict })
+          update(i, { state: result.scan_status === 'partial' ? 'partial' : 'done', note: result.verdict })
         }
       } catch (error) {
         failed = true
@@ -132,7 +166,7 @@ export default function Scan() {
     }
     setBusy(false)
     // Go straight to the result, unless there is a problem to read first.
-    if (finished.length && !failed) {
+    if (finished.length && !failed && mode === 'single') {
       setTimeout(() => navigate(
         finished.length === 1 ? `/results/${finished[0].file_id}` : '/results'), 700)
     }
@@ -148,7 +182,8 @@ export default function Scan() {
           {Object.entries(MODES).map(([key, value]) => (
             <button key={key} type="button" aria-pressed={key === mode} disabled={busy}
               className={key === mode ? 'on' : ''}
-              onClick={() => { setMode(key); setProblem(''); setQueue([]) }}>
+              onClick={() => { setMode(key); setProblem(''); setQueue([]); setHash('');  }}>
+              <value.icon size={22} aria-hidden='true' />
               {value.name}
             </button>
           ))}
@@ -156,6 +191,7 @@ export default function Scan() {
       </div>
 
       <div className="scan-grid">
+        <div className="scan-left">
         <div className={`drop ${over ? 'over' : ''} ${busy ? 'busy' : ''}`}
           onDragOver={event => { event.preventDefault(); setOver(mode !== 'folder') }}
           onDragLeave={() => setOver(false)}
@@ -172,13 +208,21 @@ export default function Scan() {
             {current.button}
           </button>
           <input ref={input} type="file" hidden aria-label={current.button}
-            multiple={mode !== 'zip'}
-            accept={mode === 'zip' ? '.zip' : mode === 'files' ? ACCEPT : undefined}
+            multiple={mode === 'files' || mode === 'folder'}
+            accept={mode === 'zip' ? '.zip' : mode !== 'folder' ? preferences.formats.join(',') : undefined}
             onChange={event => { start(event.target.files); event.target.value = '' }} />
           {problem && <p className="problem" role="alert">{problem}</p>}
         </div>
+          <ScanSettings
+            section="formats"
+            value={preferences}
+            onChange={setPreferences}
+            disabled={busy}
+          />
+        </div>
 
         <div className="side">
+
           {queue.length > 0 && (
             <section className="panel" aria-live="polite">
               <div className="panel-head">
@@ -197,23 +241,12 @@ export default function Scan() {
           <section className="panel">
             <h3><label htmlFor="hash">Compare with a trusted hash</label></h3>
             <p className="muted">Did the sender give you a SHA-256 code? Paste it to check that the file did not change.</p>
-            <input id="hash" className="mono" value={hash} disabled={busy} spellCheck="false"
+            <input id="hash" className="mono" value={hash} disabled={busy || mode !== "single"} spellCheck="false"
               aria-invalid={badHash} placeholder="Optional, for one file"
               onChange={event => setHash(event.target.value)} />
             {badHash && <p className="c-warn note">{hash.trim().length} of 64 letters and numbers</p>}
           </section>
-          <section className="panel">
-            <h3>AI tool rules</h3>
-            <div className="choices">
-              {Object.entries(LEVELS).map(([key, [name, text]]) => (
-                <label key={key} className={key === level ? 'on' : ''}>
-                  <input type="radio" name="level" checked={key === level} disabled={busy}
-                    onChange={() => setLevel(key)} />
-                  <span><b>{name}</b>{text}</span>
-                </label>
-              ))}
-            </div>
-          </section>
+          <ScanSettings value={preferences} onChange={setPreferences} disabled={busy} />
         </div>
       </div>
     </div>

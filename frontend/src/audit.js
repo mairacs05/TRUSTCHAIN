@@ -3,7 +3,9 @@
 async function post(path, fields) {
   const body = new FormData()
   for (const [key, value] of Object.entries(fields)) {
-    if (value) body.append(key, value)
+    if (Array.isArray(value)) {
+      for (const item of value) body.append(key, item)
+    } else if (value) body.append(key, value)
   }
   const offline = 'The scanner is not running. Start the Python server and try again.'
   let reply
@@ -25,6 +27,10 @@ export const scanFile = (file, preferences, hash) => post('/api/audit', {
 
 export const scanZip = (file, preferences) => post('/api/audit/zip', {
   file, preferences: JSON.stringify(preferences),
+})
+
+export const scanBatch = (files, preferences) => post('/api/audit/batch', {
+  files, preferences: JSON.stringify(preferences),
 })
 
 function saveBlob(blob, name) {

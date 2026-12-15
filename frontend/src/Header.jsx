@@ -10,7 +10,7 @@ function Logo() {
         <path d="M16 5l11 5.500-11 5.500-11-5.500z" />
         <path className="b" d="M5 16l11 5.500 11-5.500M5 21.500l11 5.500 11-5.500" />
       </svg>
-      <span>TRUSTCHAIN</span>
+      <span>TRUST<span style={{ color: "#df2531" }}>CHAIN</span></span>
     </Link>
   )
 }

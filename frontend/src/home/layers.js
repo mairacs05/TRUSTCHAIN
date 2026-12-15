@@ -31,25 +31,25 @@ function layerPictures() {
   const next = random(3)
   return [
     ['What you see', drawPhoto(W, H, true)],
-    ['Pixel patterns', paint('#061233', ctx => {
+    ['Pixel patterns', paint('#240810', ctx => {
       for (let x = 0; x < W; x += 16) {
         for (let y = 0; y < H; y += 16) {
           const near = Math.hypot(x - W * 0.3, y - H * 0.2) < 75
           const light = next() * 0.35 + (near ? 0.65 : 0.06)
-          ctx.fillStyle = near ? `rgba(255,92,92,${light})` : `rgba(80,140,255,${light})`
+          ctx.fillStyle = near ? `rgba(255,92,92,${light})` : `rgba(223,37,49,${light})`
           ctx.fillRect(x + 1, y + 1, 14, 14)
         }
       }
     })],
-    ['Hidden details', paint('#071a3a', ctx => {
+    ['Hidden details', paint('#290a12', ctx => {
       ctx.font = '26px Consolas, monospace'
       DETAILS.forEach((line, i) => {
-        ctx.fillStyle = i === 2 ? '#ffc24b' : '#b9d0ff'
+        ctx.fillStyle = i === 2 ? '#ffc24b' : '#e8cbd2'
         ctx.fillText(line, 60, 95 + i * 66)
       })
     })],
-    ['Digital signature', paint('#06224a', ctx => {
-      ctx.strokeStyle = '#6fa2ff'
+    ['Digital signature', paint('#310b15', ctx => {
+      ctx.strokeStyle = '#ff8491'
       ctx.lineWidth = 1.4
       for (let k = 0; k < 30; k++) {
         ctx.beginPath()
@@ -61,9 +61,9 @@ function layerPictures() {
         ctx.stroke()
       }
     })],
-    ['SHA-256 hash', paint('#0a2c66', ctx => {
+    ['SHA-256 hash', paint('#500c19', ctx => {
       ctx.font = '600 38px Consolas, monospace'
-      ctx.fillStyle = '#dbe7ff'
+      ctx.fillStyle = '#e8cbd2'
       for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
           const byte = ((next() * 256) | 0).toString(16).padStart(2, '0')
@@ -90,9 +90,9 @@ export function startLayers(element, labelBox) {
     map.colorSpace = SRGBColorSpace
     map.anisotropy = 8
     const top = new MeshBasicMaterial({ map, transparent: true, opacity: i ? 0.94 : 1 })
-    const side = new MeshBasicMaterial({ color: i ? 0x16418f : 0xe8eefc })
+    const side = new MeshBasicMaterial({ color: i ? 0x75020f : 0xe8eefc })
     const plate = new Mesh(new BoxGeometry(3.3, 0.07, 2.2), [side, side, top, side, side, side])
-    plate.add(outline(plate.geometry, 0x5c93ff))
+    plate.add(outline(plate.geometry, 0xff6875))
     stack.add(plate)
     const label = document.createElement('span')
     label.textContent = name
@@ -101,10 +101,10 @@ export function startLayers(element, labelBox) {
   })
 
   const beam = new Mesh(new PlaneGeometry(3.9, 2.8), new MeshBasicMaterial({
-    color: 0x3d7bff, transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false,
+    color: 0xdf2531, transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false,
   }))
   beam.rotation.x = -Math.PI / 2
-  beam.add(outline(beam.geometry, 0x9dc0ff))
+  beam.add(outline(beam.geometry, 0xffabb4))
   stack.add(beam)
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches

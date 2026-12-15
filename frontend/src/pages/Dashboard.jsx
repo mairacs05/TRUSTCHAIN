@@ -1,3 +1,4 @@
+import BatchSummary from '../BatchSummary.jsx'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AI_LABELS, checksOf, downloadJson, downloadPdf, toneOf, verdictName } from '../audit.js'
@@ -10,7 +11,7 @@ const GROUPS = [
 ]
 
 export default function Dashboard() {
-  const { items, previews, clear } = useResults()
+  const { items, previews, batches, clear } = useResults()
   const [filter, setFilter] = useState(null)
   const [problem, setProblem] = useState('')
   const navigate = useNavigate()
@@ -21,7 +22,7 @@ export default function Dashboard() {
     for (const item of items) {
       const tone = toneOf(item)
       tally[tone] = (tally[tone] || 0) + 1
-      hashes[item.sha256] = (hashes[item.sha256] || 0) + 1
+      if (item.sha256) hashes[item.sha256] = (hashes[item.sha256] || 0) + 1
     }
     return {
       counts: tally,
@@ -30,7 +31,7 @@ export default function Dashboard() {
     }
   }, [items])
 
-  if (!items.length) {
+  if (!items.length && !batches.length) {
     return (
       <div className="wrap page empty">
         <div className="sheets" aria-hidden="true"><i /><i /><i /><i /></div>
@@ -59,6 +60,15 @@ export default function Dashboard() {
         </div>
       </div>
       {problem && <p className="problem" role="alert">{problem}</p>}
+
+      {batches.map(batch => (
+        <details key={batch.batch_id} className="panel" style={{ marginBottom: 16 }}>
+          <summary style={{ cursor: 'pointer' }}>
+            Batch audit - {batch.summary.total_files} files - {batch.status}
+          </summary>
+          <BatchSummary batch={batch} />
+        </details>
+      ))}
 
       <div className="dash">
         <section className="panel totals">

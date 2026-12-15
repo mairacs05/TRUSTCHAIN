@@ -12,11 +12,11 @@ from reportlab.platypus import (
     KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
     TableStyle)
 
-INK = colors.HexColor("#0b1430")
-MUTED = colors.HexColor("#56617c")
-LINE = colors.HexColor("#d5dceb")
-BLUE = colors.HexColor("#1f5eff")
-PALE = colors.HexColor("#f2f5fc")
+INK = colors.HexColor("#19171B")
+MUTED = colors.HexColor("#62585C")
+LINE = colors.HexColor("#DAB8BD")
+BLUE = colors.HexColor("#75020F")
+PALE = colors.HexColor("#FAF3F4")
 GREEN = colors.HexColor("#11794a")
 AMBER = colors.HexColor("#95600a")
 RED = colors.HexColor("#c0261f")
@@ -223,7 +223,11 @@ def footer(canvas, document):
     canvas.drawRightString(190 * mm, 12 * mm, f"Page {document.page}")
     canvas.setFillColor(INK)
     canvas.setFont("Helvetica-Bold", 10)
-    canvas.drawString(27.5 * mm, 284 * mm, "TRUSTCHAIN")
+    canvas.drawString(27.5 * mm, 284 * mm, "TRUST")
+    canvas.setFillColor(BLUE)
+    canvas.drawString(
+        27.5 * mm + canvas.stringWidth("TRUST", "Helvetica-Bold", 10),
+        284 * mm, "CHAIN")
     logo(canvas, 20 * mm, 282.4 * mm, 6 * mm)
     canvas.setStrokeColor(BLUE)
     canvas.setLineWidth(1.4)
