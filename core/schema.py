@@ -2,7 +2,7 @@ from uuid import uuid4
 from datetime import datetime, timezone
 
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 
 
 def create_audit_result(filename: str) -> dict:
@@ -36,6 +36,12 @@ def create_audit_result(filename: str) -> dict:
             "reason": None
         },
 
+        "integrity_result": {
+            "status": "not_assessed",
+            "reference_available": False
+        },
+
+        "policy_version": None,
         "rule_status": "not_assessed",
         "rule_flags": [],
 
@@ -44,6 +50,10 @@ def create_audit_result(filename: str) -> dict:
             "missing": [],
             "ratio": None
         },
+
+        "ai_origin": "not_assessed",
+        "score_breakdown": [],
+        "duration_ms": None,
 
         "score": None,
         "verdict": "Insufficient evidence",

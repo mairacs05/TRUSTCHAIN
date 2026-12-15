@@ -28,7 +28,7 @@ def find_matches(text, keywords):
     ))
 
 
-def analyze_shadow_ai(filename, metadata, policy=None):
+def analyze_shadow_ai(filename, metadata, policy=None, text=""):
 
     result = {
         "status": "not_assessed",
@@ -46,14 +46,33 @@ def analyze_shadow_ai(filename, metadata, policy=None):
 
         tool_fields = {
             "software", "creator", "producer",
-            "make", "model"
+            "make", "model", "application",
+            "description", "comment", "comments", "keywords"
         }
+        person_fields = {"author", "artist", "last_modified_by"}
 
         metadata_text = " ".join(
             str(value)
             for key, value in metadata.items()
-            if key.lower() in tool_fields
+            if key.lower() in tool_fields and value
         )
+
+        # "Claude" or "Gemini" can be a real person or a normal word, so
+        # in name fields only unmistakable tool names count.
+        person_text = " ".join(
+            str(value)
+            for key, value in metadata.items()
+            if key.lower() in person_fields and value
+        )
+        ambiguous = set(policy.get("ambiguous_names", []))
+
+        def tool_matches(tools):
+            return list(dict.fromkeys(
+                find_matches(metadata_text, tools)
+                + find_matches(person_text, [
+                    tool for tool in tools if tool not in ambiguous
+                ])
+            ))
 
         def add_flag(rule_id, category, matches,
                      severity, reason):
@@ -69,10 +88,7 @@ def analyze_shadow_ai(filename, metadata, policy=None):
 
         if enabled.get("SA-001", False):
 
-            matches = find_matches(
-                metadata_text,
-                policy["ai_tools"]
-            )
+            matches = tool_matches(policy["ai_tools"])
 
             add_flag(
                 "SA-001",
@@ -107,10 +123,7 @@ def analyze_shadow_ai(filename, metadata, policy=None):
 
         if enabled.get("SA-003", False):
 
-            matches = find_matches(
-                metadata_text,
-                policy["restricted_tools"]
-            )
+            matches = tool_matches(policy["restricted_tools"])
 
             add_flag(
                 "SA-003",
@@ -121,9 +134,52 @@ def analyze_shadow_ai(filename, metadata, policy=None):
                 "under the configured demonstration policy."
             )
 
+        if enabled.get("SA-004", False):
+
+            tool = metadata.get("ai_generator")
+
+            add_flag(
+                "SA-004",
+                "AI generation settings",
+                [tool] if tool else [],
+                "medium",
+                "The image still contains the settings an AI "
+                "generator used to make it."
+            )
+
+        if enabled.get("SA-005", False):
+
+            declared = metadata.get("declared_source")
+
+            add_flag(
+                "SA-005",
+                "AI declaration",
+                [declared] if declared else [],
+                "medium",
+                "The file's own metadata declares that AI was "
+                "used to create or edit it."
+            )
+
+        if enabled.get("SA-006", False):
+
+            lowered = (text or "").lower().replace("\u2019", "'")
+
+            add_flag(
+                "SA-006",
+                "Chatbot leftovers",
+                [
+                    phrase
+                    for phrase in policy.get("chat_leftovers", [])
+                    if phrase in lowered
+                ],
+                "medium",
+                "The text contains phrases that AI chatbots "
+                "leave behind when an answer is copied."
+            )
+
         if not metadata_text:
             result["warnings"].append(
-                "Tool-related metadata is unavailable."
+                "The file does not say which program made it."
             )
 
         result["status"] = "success"

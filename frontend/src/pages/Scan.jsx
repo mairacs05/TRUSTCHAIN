@@ -1,0 +1,221 @@
+import { Check, Loader, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { scanFile, scanZip } from '../audit.js'
+import { formatBytes } from '../displayFormat.js'
+import { useResults } from '../results.jsx'
+
+const MODES = {
+  files: { name: 'Files', title: 'Drop files here', button: 'Choose files', hint: 'PNG, JPG, PDF, DOCX, PPTX or TXT, up to 100 MB each' },
+  zip: { name: 'ZIP', title: 'Drop a ZIP here', button: 'Choose a ZIP', hint: 'Up to 250 MB and 200 files' },
+  folder: { name: 'Folder', title: 'Pick a folder to scan', button: 'Choose a folder', hint: 'Every PNG, JPG, PDF, DOCX, PPTX and TXT inside it' },
+}
+const ACCEPT = '.png,.jpg,.jpeg,.pdf,.docx,.pptx,.txt'
+const SUPPORTED = /\.(png|jpe?g|pdf|docx|pptx|txt)$/i
+const LEVELS = {
+  standard: ['All rules', 'Looks for every AI tool trace, also in file names.'],
+  low: ['Only banned tools', 'Reports only tools your policy does not allow.'],
+}
+const STEPS = ['Checking the file type', 'Making the fingerprint', 'Reading the signature', 'Looking for AI content']
+
+function Scanning() {
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setStep(n => Math.min(n + 1, STEPS.length - 1)), 420)
+    return () => clearInterval(timer)
+  }, [])
+  return STEPS[step]
+}
+
+function QueueItem({ item }) {
+  const [src, setSrc] = useState(null)
+  useEffect(() => {
+    if (!item.file.type.startsWith('image/')) return
+    const url = URL.createObjectURL(item.file)
+    setSrc(url)
+    return () => URL.revokeObjectURL(url)
+  }, [item.file])
+  const note = {
+    waiting: 'Waiting', done: item.note, partial: item.note, error: item.note,
+    scanning: <Scanning />,
+  }[item.state]
+  return (
+    <li className={`queue-item s-${item.state}`}>
+      <span className="thumb" style={src ? { backgroundImage: `url(${src})` } : undefined}>
+        {!src && item.file.name.split('.').pop().slice(0, 4).toUpperCase()}
+      </span>
+      <div>
+        <b title={item.file.name}>{item.file.name}</b>
+        <span>{note}</span>
+      </div>
+      <span className="size">{formatBytes(item.file.size)}</span>
+      {item.state === 'done' && <Check size={20} aria-label="Done" />}
+      {item.state === 'partial' && <TriangleAlert size={20} aria-label="Some files were blocked" />}
+      {item.state === 'error' && <X size={20} aria-label="Failed" />}
+      {item.state === 'scanning' && <Loader size={20} className="spin" aria-label="Scanning" />}
+    </li>
+  )
+}
+
+export default function Scan() {
+  const [mode, setMode] = useState('files')
+  const [queue, setQueue] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [over, setOver] = useState(false)
+  const [hash, setHash] = useState('')
+  const [level, setLevel] = useState('standard')
+  const [problem, setProblem] = useState('')
+  const input = useRef(null)
+  const { add } = useResults()
+  const navigate = useNavigate()
+  const current = MODES[mode]
+  const badHash = hash.trim() !== '' && !/^[0-9a-f]{64}$/i.test(hash.trim())
+
+  // React does not know this attribute, so it is set by hand.
+  useEffect(() => {
+    input.current.webkitdirectory = mode === 'folder'
+  }, [mode])
+
+  async function start(list) {
+    let files = [...list]
+    setProblem('')
+    if (busy || !files.length) return
+    if (mode === 'folder') {
+      files = files.filter(file => SUPPORTED.test(file.name))
+      if (!files.length) return setProblem('This folder has no PNG, JPG, PDF, DOCX, PPTX or TXT files.')
+    }
+    if (mode === 'zip' && !/\.zip$/i.test(files[0].name)) {
+      return setProblem('Please choose a ZIP file.')
+    }
+    if (badHash) return setProblem('A SHA-256 code has 64 letters and numbers. Fix it or clear the box.')
+    if (hash.trim() && (mode !== 'files' || files.length > 1)) {
+      return setProblem('A trusted hash works for one file only. Choose one file or clear the box.')
+    }
+    if (mode === 'zip') files = files.slice(0, 1)
+
+    setBusy(true)
+    setQueue(files.map(file => ({ file, state: 'waiting' })))
+    const update = (i, change) => setQueue(old =>
+      old.map((item, j) => (j === i ? { ...item, ...change } : item)))
+    const preferences = { sensitivity: level }
+    const finished = []
+    let failed = false
+
+    for (const [i, file] of files.entries()) {
+      update(i, { state: 'scanning' })
+      try {
+        if (mode === 'zip') {
+          const batch = await scanZip(file, preferences)
+          const skipped = batch.rejected.length
+          add(batch.results)
+          finished.push(...batch.results)
+          if (!batch.results.length) {
+            throw new Error(batch.warnings[0] || batch.rejected[0]?.reason || 'No files could be read.')
+          }
+          update(i, {
+            state: skipped ? 'partial' : 'done',
+            note: `${batch.results.length} files scanned`
+              + (skipped ? `, ${skipped} blocked: ${[...new Set(batch.rejected.map(file => file.reason))].join(' ')}` : ''),
+          })
+          failed ||= skipped > 0
+        } else {
+          const result = await scanFile(file, preferences, hash.trim())
+          if (result.scan_status === 'rejected') throw new Error(result.warnings[0])
+          add([result], file)
+          finished.push(result)
+          update(i, { state: 'done', note: result.verdict })
+        }
+      } catch (error) {
+        failed = true
+        update(i, { state: 'error', note: error.message })
+      }
+    }
+    setBusy(false)
+    // Go straight to the result, unless there is a problem to read first.
+    if (finished.length && !failed) {
+      setTimeout(() => navigate(
+        finished.length === 1 ? `/results/${finished[0].file_id}` : '/results'), 700)
+    }
+  }
+
+  const done = queue.filter(item => !['waiting', 'scanning'].includes(item.state)).length
+
+  return (
+    <div className="wrap page">
+      <div className="page-head">
+        <h1>Scan files</h1>
+        <div className="seg" role="group" aria-label="What to scan">
+          {Object.entries(MODES).map(([key, value]) => (
+            <button key={key} type="button" aria-pressed={key === mode} disabled={busy}
+              className={key === mode ? 'on' : ''}
+              onClick={() => { setMode(key); setProblem(''); setQueue([]) }}>
+              {value.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="scan-grid">
+        <div className={`drop ${over ? 'over' : ''} ${busy ? 'busy' : ''}`}
+          onDragOver={event => { event.preventDefault(); setOver(mode !== 'folder') }}
+          onDragLeave={() => setOver(false)}
+          onDrop={event => {
+            event.preventDefault()
+            setOver(false)
+            if (mode !== 'folder') start(event.dataTransfer.files)
+          }}>
+          <div className="beam" />
+          <div className="sheets" aria-hidden="true"><i /><i /><i /><i /></div>
+          <h2>{busy ? `Scanning ${Math.min(done + 1, queue.length)} of ${queue.length}` : current.title}</h2>
+          <p>{current.hint}</p>
+          <button type="button" className="btn" disabled={busy} onClick={() => input.current.click()}>
+            {current.button}
+          </button>
+          <input ref={input} type="file" hidden aria-label={current.button}
+            multiple={mode !== 'zip'}
+            accept={mode === 'zip' ? '.zip' : mode === 'files' ? ACCEPT : undefined}
+            onChange={event => { start(event.target.files); event.target.value = '' }} />
+          {problem && <p className="problem" role="alert">{problem}</p>}
+        </div>
+
+        <div className="side">
+          {queue.length > 0 && (
+            <section className="panel" aria-live="polite">
+              <div className="panel-head">
+                <h3>{busy ? 'Scanning' : 'Finished'}</h3>
+                <span className="muted">{done} of {queue.length}</span>
+              </div>
+              <div className="bar"><i style={{ width: `${(done / queue.length) * 100}%` }} /></div>
+              <ul className="queue">
+                {queue.map((item, i) => <QueueItem key={i} item={item} />)}
+              </ul>
+              {!busy && queue.some(item => item.state === 'done' || item.state === 'partial') && (
+                <button type="button" className="btn small" onClick={() => navigate('/results')}>See results</button>
+              )}
+            </section>
+          )}
+          <section className="panel">
+            <h3><label htmlFor="hash">Compare with a trusted hash</label></h3>
+            <p className="muted">Did the sender give you a SHA-256 code? Paste it to check that the file did not change.</p>
+            <input id="hash" className="mono" value={hash} disabled={busy} spellCheck="false"
+              aria-invalid={badHash} placeholder="Optional, for one file"
+              onChange={event => setHash(event.target.value)} />
+            {badHash && <p className="c-warn note">{hash.trim().length} of 64 letters and numbers</p>}
+          </section>
+          <section className="panel">
+            <h3>AI tool rules</h3>
+            <div className="choices">
+              {Object.entries(LEVELS).map(([key, [name, text]]) => (
+                <label key={key} className={key === level ? 'on' : ''}>
+                  <input type="radio" name="level" checked={key === level} disabled={busy}
+                    onChange={() => setLevel(key)} />
+                  <span><b>{name}</b>{text}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}

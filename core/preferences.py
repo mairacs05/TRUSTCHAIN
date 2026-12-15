@@ -8,11 +8,11 @@ from core.shadow_ai import load_policy
 DEFAULT_PREFERENCES = {
     "formats": sorted(ALLOWED_EXTENSIONS),
     "sensitivity": "standard",
-    "rules": ["SA-001", "SA-002", "SA-003"],
+    "rules": [f"SA-00{number}" for number in range(1, 7)],
     "report_format": "json"
 }
 
-VALID_RULES = {"SA-001", "SA-002", "SA-003"}
+VALID_RULES = set(DEFAULT_PREFERENCES["rules"])
 
 
 def normalize_preferences(preferences=None):

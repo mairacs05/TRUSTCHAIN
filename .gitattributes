@@ -1,8 +1,11 @@
 *.pdf binary
 *.docx binary
+*.pptx binary
 *.png binary
 *.jpg binary
 *.jpeg binary
 samples/** -text
 
 samples/*.py text eol=lf
+*.bat text eol=crlf
+*.pem text eol=lf

@@ -16,3 +16,10 @@ node_modules/
 dist/
 *.backup
 *.bak
+
+# Third-party evaluation samples (fetched by scripts/fetch_samples.py)
+evaluation/data/
+
+# UI previews (not part of the app)
+design/
+.claude/

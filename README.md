@@ -1,180 +1,116 @@
-﻿# TRUSTCHAIN
+# TRUSTCHAIN
 
-### Evidence-Driven File Security Auditing
+TRUSTCHAIN checks whether a photo or document can be trusted. It looks for a
+digital signature, changes to the file, AI-generated content and traces of AI
+tools. Then it gives a score and shows the reasons.
 
-TRUSTCHAIN is a local-first file security auditing application developed as an Information Security academic project at the University of Sargodha.
+Everything runs on your own computer. Files are not stored or sent anywhere.
 
-The system combines file validation, cryptographic hashing, metadata extraction, configurable AI usage policies, and structured evidence reporting through an interactive web interface.
+## Start
 
-## Implemented Features
+You need Windows, Python 3.12 or newer and Node.js 20.19 or newer.
 
-- Secure file validation and ingestion
-- SHA-256 cryptographic fingerprinting
-- Reference hash integrity verification
-- PDF, DOCX, TXT, PNG, JPG and JPEG support
-- PDF text extraction without a fixed page limit
-- Document and image metadata extraction
-- Shadow-AI policy indicator assessment
-- Configurable standard, low and custom sensitivity
-- Single-file and multiple-file auditing
-- ZIP archive and folder auditing
-- SHA-256-based duplicate detection
-- Structured security evidence and recommendations
-- JSON audit report export
-- Session-based scan preferences
-- Responsive Crimson Protocol interface
-- Human-readable metadata and evidence presentation
+Double-click `start.bat`. The first run installs the packages, downloads the AI
+models (about 510 MB) and builds the website. After that it opens
+<http://localhost:8000> directly.
 
-## Technology Stack
+After changing the website code, run `npm run build` in `frontend`.
 
-| Component | Technology |
-|---|---|
-| Backend | Python 3.11, FastAPI |
-| API Server | Uvicorn |
-| Frontend | React, Vite |
-| Animations | Framer Motion |
-| Icons | Lucide React |
-| Cryptographic Hashing | hashlib, SHA-256 |
-| Image Processing | Pillow |
-| PDF Processing | pypdf |
-| DOCX Processing | python-docx |
-| Testing | pytest |
+## What it checks
 
-## System Architecture
-
-React Frontend
-    |
-    | REST API
-    v
-FastAPI Backend
-    |
-    v
-File Validation and Secure Ingestion
-    |
-    v
-SHA-256 and Metadata Extraction
-    |
-    v
-Shadow-AI Policy Assessment
-    |
-    v
-Structured Evidence and Audit Results
-
-## Supported Upload Modes
-
-| Upload Mode | Configured Limit |
-|---|---|
-| Single file | 100 MiB |
-| Multiple files | 500 MiB combined |
-| Folder | 500 MiB combined |
-| ZIP archive | 250 MiB compressed |
-| Extracted archive | 500 MiB |
-| Batch file count | 200 files |
-
-Additional validation restrictions apply to individual formats.
-
-## Installation
-
-Clone the repository:
-
-    git clone https://github.com/mairacs05/TRUSTCHAIN.git
-    cd TRUSTCHAIN
-    git checkout maira-dev
-
-Create a Python virtual environment:
-
-    python -m venv .venv
-
-Install backend dependencies on Windows:
-
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
-Start the backend:
-
-    .\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
-
-In a separate terminal, install and start the frontend:
-
-    cd frontend
-    npm install
-    npm run dev
-
-Open the application:
-
-    http://localhost:5173/
-
-API documentation:
-
-    http://127.0.0.1:8000/docs
-
-## API Endpoints
-
-| Method | Endpoint | Purpose |
+| Check | How | What it can tell |
 |---|---|---|
-| GET | /api/health | Backend health check |
-| POST | /api/audit | Single-file audit |
-| POST | /api/audit/batch | Multiple-file audit |
-| POST | /api/audit/zip | ZIP archive audit |
+| File safety | Type, size and structure checks | Wrong, damaged or unsafe files are stopped |
+| Digital signature | C2PA Content Credentials | Who signed the file, and if it changed later |
+| Fingerprint | SHA-256 | If the file matches a trusted hash |
+| AI content | Pretrained AI models | How likely it is that AI made the picture or text |
+| AI tool traces | Six policy rules | AI tool names, settings or phrases left in the file |
 
-## Security and Privacy
+Supported files: PNG, JPG, PDF, DOCX, PPTX and TXT, up to 100 MB each. You can also
+scan many files, a folder or a ZIP (up to 250 MB and 200 files).
 
-- File content is processed locally in the current configuration.
-- Original file contents are not intentionally persisted by the audit pipeline.
-- Extracted document text is not exposed in audit JSON responses.
-- Browser session storage retains scan preferences rather than uploaded files or audit results.
-- Embedded metadata is treated as evidence, not proof of authenticity.
-- Policy indicators do not independently establish AI-generated content.
-- Missing evidence is explicitly reported.
-- Integrity verification requires a trusted reference hash.
-- Incomplete assessments do not receive fabricated trust scores.
+## The score
 
-## Testing and Verification
+    score = 0.45 x origin + 0.30 x AI content + 0.25 x AI tool traces
 
-The current automated test suite contains 33 passing tests:
+- A check that could not run is left out, and the other weights are scaled up.
+  It never counts as zero.
+- If less than half of the total weight could be checked, there is no score.
+- A broken signature or a different hash limits the score to 20.
+- Without proof of origin the score cannot pass 70.
 
-| Category | Passed |
+| Verdict | Meaning |
 |---|---|
-| Core security and preferences | 19 |
-| Secure ingestion | 6 |
-| Shadow-AI policy assessment | 8 |
-| Total | 33 |
+| Verified | 75 or more, with a trusted signature or a matching hash |
+| Needs review | Nothing is broken, but something is missing or unclear |
+| Suspicious | The file changed, or two checks point to hidden AI use |
+| Insufficient evidence | Too few checks could run |
 
-Run the test suite:
+## AI models
 
-    .\.venv\Scripts\python.exe -m pytest tests -v
+We did not train the detection models. We use pretrained ones and trained only a
+small logistic regression layer on top, which combines their answers.
 
-Additional manual and API verification includes:
+| Model | Used for | Licence |
+|---|---|---|
+| CommunityForensics ViT | Pictures | MIT |
+| SMOGY | Pictures | CC BY-NC 4.0 (non-commercial only) |
+| SwinV2 AI image detector | Pictures | Apache 2.0 |
+| TMR (RoBERTa) | English text | MIT |
 
-- Single-file, batch and ZIP audit requests
-- Scan preference enforcement
-- Invalid configuration handling
-- Browser session preference persistence
-- Single-file JSON export
-- Duplicate file detection
-- Successful extraction from a 120-page PDF
-- Frontend production build
+The layer was trained on 180 pictures and 180 texts, and tested on others that
+were not used in training:
 
-## Current Limitations
+| Test | Files | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| Pictures | 120 | 94.2% | 93.4% | 95.0% | 94.2% |
+| English text | 120 | 99.2% | 100% | 98.3% | 99.2% |
 
-- C2PA verification, AI detection, final trust scoring and PDF report generation are pending integration.
-- OCR is not currently implemented for scanned documents.
-- DOCX extraction covers main paragraphs and table content, not every embedded document element.
-- Maximum-size performance and cloud hosting limits require further testing.
-- Batch JSON export requires final browser verification.
-- Metadata and policy indicators cannot independently establish authenticity.
+Full results: `evaluation/results.json`. To repeat the test:
 
-## Project Status
+    .venv\Scripts\python scripts\fetch_samples.py
+    .venv\Scripts\python scripts\train_fusion.py
+    .venv\Scripts\python scripts\evaluate_models.py
 
-The individual security engine, ingestion pipeline, scan configuration and frontend implementation are available on the maira-dev branch.
+## Limits
 
-The complete project requires integration and final verification of the remaining group modules.
+- AI detection is an estimate, not proof.
+- The test data comes from five picture generators (Defactify) and ChatGPT
+  answers from 2023 (HC3). Newer AI tools may be harder to detect.
+- The text model needs at least 60 words of English.
+- Most files have no C2PA signature. That does not mean they are fake.
+- A valid signature shows who signed the file, not that its content is true.
+- Scanned PDFs are not read, because there is no OCR.
 
-## Contributors
+## Project structure
 
-- Maira Tehreem
-- Noor Fatima
+    api.py               Web server and API
+    core/                All checks, scoring and the PDF report
+    config/              AI policy, trusted certificates and model weights
+    frontend/            React website
+    scripts/             Model download, training and evaluation
+    tests/               Automated tests
+    report/              Final project report (PDF and Word)
 
-Department of Computer Science
-University of Sargodha
+| Method | Address | Purpose |
+|---|---|---|
+| POST | `/api/audit` | Scan one file |
+| POST | `/api/audit/batch` | Scan several files |
+| POST | `/api/audit/zip` | Scan a ZIP |
+| GET | `/api/report.pdf?id=...` | PDF report of finished scans |
+| GET | `/api/evaluation` | Measured model accuracy |
+| GET | `/api/health` | Server status |
 
-Information Security - Academic Project, 2026
+## Tests
+
+    .venv\Scripts\python -m pytest tests
+    npm --prefix frontend test
+
+The signed test files in `tests/fixtures` use a demo certificate made by
+`scripts/make_c2pa_fixtures.py`. It is trusted only so that the app can be shown
+working. Remove `config/trust/trustchain_demo_root.pem` for real use.
+
+## Team
+
+Maira Tehreem and Noor Fatima, Department of Computer Science, University of
+Sargodha. Information Security project, 2026.

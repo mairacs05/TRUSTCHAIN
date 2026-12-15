@@ -1,20 +1,33 @@
 {
     "policy_name": "TRUSTCHAIN Default Review Policy",
-    "policy_version": "1.0",
+    "policy_version": "1.1",
     "enabled_rules": {
         "SA-001": true,
         "SA-002": true,
-        "SA-003": true
+        "SA-003": true,
+        "SA-004": true,
+        "SA-005": true,
+        "SA-006": true
     },
     "ai_tools": [
         "ChatGPT",
         "OpenAI",
+        "GPT-4",
+        "GPT-5",
         "Midjourney",
         "DALL-E",
         "Stable Diffusion",
         "Adobe Firefly",
+        "Firefly",
         "Gemini",
-        "Claude"
+        "Imagen",
+        "Claude",
+        "Copilot",
+        "Leonardo.Ai",
+        "Ideogram",
+        "Flux",
+        "ComfyUI",
+        "InvokeAI"
     ],
     "filename_indicators": [
         "ai-generated",
@@ -22,10 +35,34 @@
         "chatgpt",
         "midjourney",
         "dalle",
-        "stable_diffusion"
+        "dall-e",
+        "stable_diffusion",
+        "gemini_generated",
+        "firefly",
+        "comfyui"
     ],
     "restricted_tools": [
         "Midjourney",
         "ChatGPT"
+    ],
+    "ambiguous_names": [
+        "Claude",
+        "Gemini",
+        "Flux",
+        "Copilot",
+        "Firefly",
+        "Imagen"
+    ],
+    "chat_leftovers": [
+        "as an ai language model",
+        "as a large language model",
+        "i'm sorry, but as an ai",
+        "oaicite",
+        "contentreference[oaicite",
+        "turn0search",
+        "utm_source=chatgpt.com",
+        "certainly! here is",
+        "sure! here is",
+        "regenerate response"
     ]
 }

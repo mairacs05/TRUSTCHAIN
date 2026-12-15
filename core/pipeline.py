@@ -1,4 +1,10 @@
+from time import perf_counter
+
+from core.ai_image_detector import detect_ai_image
+from core.ai_text_detector import detect_ai_text
+from core.c2pa_verifier import verify_c2pa
 from core.schema import create_audit_result
+from core.trust_scoring import calculate_trust_score
 from core.validation import validate_file
 from core.metadata import extract_metadata
 from core.shadow_ai import analyze_shadow_ai
@@ -12,6 +18,7 @@ from core.preferences import (
 
 def audit_file(filename, data, expected_hash=None, preferences=None):
 
+    started = perf_counter()
     result = create_audit_result(filename)
 
     preferences = normalize_preferences(preferences)
@@ -21,11 +28,6 @@ def audit_file(filename, data, expected_hash=None, preferences=None):
 
     result["size_bytes"] = validation["size_bytes"]
     result["extension"] = validation["extension"]
-
-    result["integrity_result"] = {
-        "status": "not_assessed",
-        "reference_available": False
-    }
 
     if not validation["valid"]:
         result["scan_status"] = "rejected"
@@ -46,10 +48,6 @@ def audit_file(filename, data, expected_hash=None, preferences=None):
     result["sha256"] = extracted["sha256"]
     result["metadata"] = extracted["metadata"]
     result["warnings"].extend(extracted["warnings"])
-
-    result["evidence_coverage"]["available"].append(
-        "sha256"
-    )
 
     if expected_hash:
         result["integrity_result"]["reference_available"] = True
@@ -88,15 +86,27 @@ def audit_file(filename, data, expected_hash=None, preferences=None):
             "Available evidence will still be assessed."
         )
 
-    if result["metadata"]:
-        result["evidence_coverage"]["available"].append(
-            "metadata"
-        )
+    result["c2pa_result"] = verify_c2pa(filename, data)
+
+    if result["extension"] in {".png", ".jpg", ".jpeg"}:
+        result["ai_result"] = detect_ai_image(data)
+    else:
+        result["ai_result"] = detect_ai_text(extracted["extracted_text"])
+
+        if (
+            result["extension"] == ".pptx"
+            and result["ai_result"]["ai_likelihood"] is not None
+        ):
+            # The model was tested on paragraphs, not on bullet points.
+            result["ai_result"]["reason"] += (
+                " Short bullet points are harder to judge than paragraphs."
+            )
 
     shadow = analyze_shadow_ai(
         filename,
         extracted["metadata"],
-        policy=build_scan_policy(preferences)
+        policy=build_scan_policy(preferences),
+        text=extracted["extracted_text"]
     )
 
     result["rule_status"] = shadow["status"]
@@ -105,46 +115,26 @@ def audit_file(filename, data, expected_hash=None, preferences=None):
 
     result["warnings"].extend(shadow["warnings"])
 
-    if shadow["status"] == "success":
-        result["evidence_coverage"]["available"].append(
-            "policy_assessment"
-        )
+    trust = calculate_trust_score(result)
 
-    for flag in shadow["flags"]:
-        result["explanations"].append(flag["reason"])
-
-    if shadow["flags"]:
-        result["recommendations"].append(
-            "Review the matched indicators against "
-            "the organization's approved AI usage policy."
-        )
-
-    if result["integrity_result"]["status"] == "mismatch":
-        result["recommendations"].append(
-            "Investigate the reference hash mismatch."
-        )
-
-    result["evidence_coverage"]["missing"] = [
-        "c2pa_assessment",
-        "ai_detection",
-        "trust_scoring"
+    result["score"] = trust["score"]
+    result["verdict"] = trust["verdict"]
+    result["ai_origin"] = trust["ai_origin"]
+    result["score_breakdown"] = trust["breakdown"]
+    result["evidence_coverage"] = trust["coverage"]
+    result["explanations"] = trust["reasons"] + [
+        flag["reason"] for flag in shadow["flags"]
     ]
+    result["recommendations"] = trust["actions"]
 
-    if not result["metadata"] or extracted["status"] != "success":
-        result["evidence_coverage"]["missing"].append(
-            "metadata"
-        )
-
-    if shadow["status"] != "success":
-        result["evidence_coverage"]["missing"].append(
-            "policy_assessment"
-        )
-
-    result["scan_status"] = "partial"
-
-    result["recommendations"].append(
-        "Complete remaining provenance and AI assessments "
-        "before assigning a final trust verdict."
+    # "partial" means at least one check could not run on this file.
+    failed = (
+        extracted["status"] != "success"
+        or shadow["status"] != "success"
+        or result["c2pa_result"]["status"] == "error"
+        or result["ai_result"]["status"] != "success"
     )
+    result["scan_status"] = "partial" if failed else "complete"
+    result["duration_ms"] = round((perf_counter() - started) * 1000)
 
     return result

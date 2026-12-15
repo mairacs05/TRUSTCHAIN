@@ -1,0 +1,28 @@
+{
+  "image": {
+    "inputs": [
+      "community",
+      "smogy",
+      "swinv2"
+    ],
+    "weights": [
+      0.48406,
+      0.17941,
+      0.41374
+    ],
+    "bias": 5.43533,
+    "training_samples": 180,
+    "training_accuracy": 0.922
+  },
+  "text": {
+    "inputs": [
+      "tmr"
+    ],
+    "weights": [
+      7.49134
+    ],
+    "bias": -28.46335,
+    "training_samples": 180,
+    "training_accuracy": 0.956
+  }
+}

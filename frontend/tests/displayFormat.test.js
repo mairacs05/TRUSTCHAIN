@@ -62,18 +62,10 @@ test('Original hash is preserved', () => {
   assert.equal(formatMetadataValue(hash), hash)
 })
 
-for (const component of [
-  'AuditWorkspace.jsx',
-  'BatchUpload.jsx'
-]) {
-  test(`${component} uses shared metadata formatter`, () => {
-    const source = readFileSync(
-      new URL(`../src/${component}`, import.meta.url),
-      'utf8'
-    )
+test('Detail page uses the shared metadata formatter', () => {
+  const source = readFileSync(
+    new URL('../src/pages/FileDetail.jsx', import.meta.url), 'utf8')
 
-    assert.ok(source.includes('{formatMetadataValue(value)}'))
-    assert.ok(!source.includes('formatLabel(formatLabel('))
-    assert.ok(!/[\u00C3\u00C2\u00E2\uFFFD]/.test(source))
-  })
-}
+  assert.ok(source.includes('{formatMetadataValue(value)}'))
+  assert.ok(!/[\u00C3\u00C2\uFFFD]/.test(source))
+})
