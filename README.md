@@ -1,10 +1,16 @@
 # TRUSTCHAIN
 
-TRUSTCHAIN checks whether a photo or document can be trusted. It looks for a
-digital signature, changes to the file, AI-generated content and traces of AI
-tools. Then it gives a score and shows the reasons.
+### AI Content Provenance & Shadow-AI Cloud Data Integrity Auditor
 
-Everything runs on your own computer. Files are not stored or sent anywhere.
+**Verify Origin. Assess Content. Explain Risk.**
+
+TRUSTCHAIN is a local-first security auditing platform designed to address digital content authenticity, file integrity, and the risks associated with undisclosed or unauthorized AI usage.
+
+It combines cryptographic fingerprinting, C2PA provenance verification, metadata intelligence, AI content detection, and configurable Shadow-AI policy assessment to provide transparent, evidence-based trust evaluations.
+
+Rather than declaring content authentic or fake based on a single indicator, TRUSTCHAIN combines available security evidence, explains its findings, and highlights potential risks while acknowledging uncertainty.
+
+All file analysis is performed locally, prioritizing privacy, traceability, and explainability.
 
 ## Start
 
@@ -114,3 +120,19 @@ working. Remove `config/trust/trustchain_demo_root.pem` for real use.
 
 Maira Tehreem and Noor Fatima, Department of Computer Science, University of
 Sargodha. Information Security project, 2026.
+
+## License
+
+Copyright (c) 2026 Maira Tehreem and Noor Fatima.
+
+The original TRUSTCHAIN source code is licensed under the MIT License.
+See [LICENSE](LICENSE) for the full license text.
+
+Third-party libraries, pretrained AI models, datasets, and external assets
+remain subject to their respective licenses.
+
+The SMOGY model is licensed under CC BY-NC 4.0 and is restricted to
+non-commercial use. The MIT License does not override these restrictions.
+
+Users must retain the original copyright and license notices when
+redistributing the software or substantial portions of its source code.
