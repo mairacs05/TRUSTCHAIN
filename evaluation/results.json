@@ -58,7 +58,7 @@
     ]
   },
   "text": {
-    "model": "Oxidane/tmr-ai-text-detector",
+    "model": "ShantanuT01/vanguard-ai-text-detector",
     "samples": 120,
     "auc": 1.0,
     "true_positive": 59,
@@ -69,16 +69,16 @@
     "precision": 1.0,
     "recall": 0.983,
     "f1": 0.992,
-    "app_decided": 117,
-    "app_unclear": 3,
-    "app_correct_when_decided": 117,
+    "app_decided": 120,
+    "app_unclear": 0,
+    "app_correct_when_decided": 119,
     "human_flagged_as_ai_in_app": 0,
-    "average_ms": 224,
+    "average_ms": 1094,
     "mistakes": [
       {
-        "file": "text_ai_wiki_csai_38.txt",
-        "source": "HC3 wiki_csai",
-        "ai_likelihood": 0.3788
+        "file": "text_ai_finance_51.txt",
+        "source": "HC3 finance",
+        "ai_likelihood": 0.0795
       }
     ]
   }

@@ -16,13 +16,13 @@
   },
   "text": {
     "inputs": [
-      "tmr"
+      "vanguard"
     ],
     "weights": [
-      7.49134
+      2.08264
     ],
-    "bias": -28.46335,
+    "bias": -4.29237,
     "training_samples": 180,
-    "training_accuracy": 0.956
+    "training_accuracy": 0.994
   }
 }

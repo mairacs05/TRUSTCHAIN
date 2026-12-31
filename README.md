@@ -17,7 +17,7 @@ All file analysis is performed locally, prioritizing privacy, traceability, and 
 You need Windows, Python 3.12 or newer and Node.js 20.19 or newer.
 
 Double-click `start.bat`. The first run installs the packages, downloads the AI
-models (about 510 MB) and builds the website. After that it opens
+models (about 780 MB) and builds the website. After that it opens
 <http://localhost:8000> directly.
 
 After changing the website code, run `npm run build` in `frontend`.
@@ -62,7 +62,7 @@ small logistic regression layer on top, which combines their answers.
 | CommunityForensics ViT | Pictures | MIT |
 | SMOGY | Pictures | CC BY-NC 4.0 (non-commercial only) |
 | SwinV2 AI image detector | Pictures | Apache 2.0 |
-| TMR (RoBERTa) | English text | MIT |
+| Vanguard (ModernBERT) | English text | MIT |
 
 The layer was trained on 180 pictures and 180 texts, and tested on others that
 were not used in training:
@@ -83,7 +83,8 @@ Full results: `evaluation/results.json`. To repeat the test:
 - AI detection is an estimate, not proof.
 - The test data comes from five picture generators (Defactify) and ChatGPT
   answers from 2023 (HC3). Newer AI tools may be harder to detect.
-- The text model needs at least 60 words of English.
+- The text model needs at least 60 words of English. Under 150 words it is less
+  reliable. Stories, emails and text rewritten to sound human are often missed.
 - Most files have no C2PA signature. That does not mean they are fake.
 - A valid signature shows who signed the file, not that its content is true.
 - Scanned PDFs are not read, because there is no OCR.

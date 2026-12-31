@@ -1,6 +1,6 @@
-"""Download the pretrained detection models (about 510 MB) into models/.
+"""Download the pretrained detection models (about 780 MB) into models/.
 
-Licences: CommunityForensics and TMR are MIT, the SwinV2 detector is
+Licences: CommunityForensics and Vanguard are MIT, the SwinV2 detector is
 Apache 2.0, and SMOGY is CC BY-NC 4.0 (non-commercial use only).
 Run once: python scripts/download_models.py
 """
@@ -22,15 +22,12 @@ FILES = [
     ("SoldadoXara/ai-image-detector-deploy-ONNX",
      "0df8696b5db0ab5bd72baeab571fec55d65128e7",
      "onnx/model_uint8.onnx", "image/swinv2.onnx"),
-    ("onnx-community/tmr-ai-text-detector-ONNX",
-     "b9aa251e5bcda7e429fcc936767d921435945b60",
-     "onnx/model_int8.onnx", "text/model_int8.onnx"),
-    ("onnx-community/tmr-ai-text-detector-ONNX",
-     "b9aa251e5bcda7e429fcc936767d921435945b60",
-     "tokenizer.json", "text/tokenizer.json"),
-    ("onnx-community/tmr-ai-text-detector-ONNX",
-     "b9aa251e5bcda7e429fcc936767d921435945b60",
-     "config.json", "text/config.json"),
+    ("Frankyharsh08/vanguard-ai-text-detector-ONNX",
+     "066a99b878b7370d305039e1d422d27dd3e568af",
+     "onnx/model_quantized.onnx", "text/vanguard.onnx"),
+    ("Frankyharsh08/vanguard-ai-text-detector-ONNX",
+     "066a99b878b7370d305039e1d422d27dd3e568af",
+     "tokenizer.json", "text/vanguard_tokenizer.json"),
 ]
 
 

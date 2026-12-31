@@ -1,3 +1,4 @@
+import heapq
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,28 @@ def test_image_gives_an_estimate():
 @needs_models
 def test_typical_ai_text_is_detected():
     assert detect_ai_text(AI_STYLE)["label"] == "likely_ai"
+
+
+@needs_models
+def test_text_from_a_2026_model_is_detected():
+    text = (
+        "The purpose of this experiment was to compare the performance of "
+        "two routing protocols in a small campus network. The topology "
+        "contained six routers and four end devices, and it was built in a "
+        "simulator so that every test could be repeated under the same "
+        "conditions. First, both protocols were configured with default "
+        "timers. A link was then disabled while a continuous ping was "
+        "running, and the number of lost packets was recorded. OSPF "
+        "recovered in roughly four seconds, whereas RIP needed almost three "
+        "minutes in the slowest case. This difference is explained by the "
+        "way each protocol shares information.")
+    assert detect_ai_text(text)["label"] == "likely_ai"
+
+
+@needs_models
+def test_human_text_is_not_called_ai():
+    # From the documentation of Python's heapq module, by Francois Pinard.
+    assert detect_ai_text(heapq.__about__)["label"] == "likely_not_ai"
 
 
 @needs_models

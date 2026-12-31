@@ -17,8 +17,8 @@ if not exist ".venv\installed.txt" (
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :failed
     echo done> ".venv\installed.txt"
 )
-if not exist "models\text\config.json" (
-    echo Downloading the AI models, about 510 MB...
+if not exist "models\text\vanguard_tokenizer.json" (
+    echo Downloading the AI models, about 780 MB...
     ".venv\Scripts\python.exe" scripts\download_models.py || goto :failed
 )
 if not exist "frontend\dist\index.html" (

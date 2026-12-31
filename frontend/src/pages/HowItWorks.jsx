@@ -21,6 +21,7 @@ const CANNOT = [
   'Prove that the content is true',
   'Prove that AI made it. The result is an estimate',
   'Show where a file came from if it has no signature',
+  'Find all AI text, especially if it was changed to sound human',
   'Check Urdu text, or English text under 60 words',
 ]
 

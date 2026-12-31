@@ -62,7 +62,7 @@ def main():
         weights, accuracy = fit(
             np.array(features[kind]), np.array(labels[kind], dtype=float))
         output[kind] = {
-            "inputs": list(MODELS) if kind == "image" else ["tmr"],
+            "inputs": list(MODELS) if kind == "image" else ["vanguard"],
             "weights": [round(float(w), 5) for w in weights[:-1]],
             "bias": round(float(weights[-1]), 5),
             "training_samples": len(labels[kind]),

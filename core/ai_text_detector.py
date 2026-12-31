@@ -1,8 +1,8 @@
 """Estimate whether English text was written by AI.
 
-A pretrained RoBERTa model gives a raw score. That model is over-confident
-on human writing, so a small layer we trained (scripts/train_fusion.py)
-corrects the score.
+A pretrained ModernBERT model gives a raw score from the writing style. A
+small layer we trained (scripts/train_fusion.py) corrects that score, so
+human writing is rarely called AI.
 """
 from threading import Lock
 
@@ -14,12 +14,14 @@ from core.ai_models import (
     to_logit)
 
 
-MODEL_ID = "Oxidane/tmr-ai-text-detector"
-MODEL_VERSION = "RoBERTa-base, ONNX INT8 + trained calibration v1"
-MODEL_FILE = "text/model_int8.onnx"
+MODEL_ID = "ShantanuT01/vanguard-ai-text-detector"
+MODEL_VERSION = "ModernBERT-large, 8-bit ONNX + trained calibration v2"
+MODEL_FILE = "text/vanguard.onnx"
+TOKENIZER_FILE = "text/vanguard_tokenizer.json"
 MIN_WORDS = 60
+RELIABLE_WORDS = 150
 WINDOW = 510
-MAX_WINDOWS = 8
+MAX_WINDOWS = 4
 
 _tokenizer = None
 _lock = Lock()
@@ -29,7 +31,7 @@ def get_tokenizer():
     global _tokenizer
     with _lock:
         if _tokenizer is None:
-            path = MODELS_DIR / "text" / "tokenizer.json"
+            path = MODELS_DIR / TOKENIZER_FILE
             if not path.exists():
                 return None
             tokenizer = Tokenizer.from_file(str(path))
@@ -61,19 +63,15 @@ def window_scores(text):
         picks = np.linspace(0, total - 1, MAX_WINDOWS).round()
         windows = [windows[int(i)] for i in picks]
 
-    names = {item.name for item in session.get_inputs()}
+    start, end = map(tokenizer.token_to_id, ("[CLS]", "[SEP]"))
     scores = []
     for window in windows:
-        tokens = np.array([[0, *window, 2]], dtype=np.int64)
-        feed = {
+        tokens = np.array([[start, *window, end]], dtype=np.int64)
+        logit = session.run(None, {
             "input_ids": tokens,
             "attention_mask": np.ones_like(tokens),
-            "token_type_ids": np.zeros_like(tokens),
-        }
-        logits = session.run(None, {
-            key: value for key, value in feed.items() if key in names
-        })[0][0]
-        scores.append((float(sigmoid(logits[1] - logits[0])), len(window)))
+        })[0][0, 0]
+        scores.append((float(sigmoid(logit)), len(window)))
     return scores, total
 
 
@@ -114,7 +112,9 @@ def detect_ai_text(text: str) -> dict:
             sections_total=total,
             sections_likely_ai=sum(
                 score >= LIKELY_AI for score in scores),
-            reason="An estimate based on writing patterns, not proof.")
+            reason="An estimate based on writing patterns, not proof." + (
+                "" if words >= RELIABLE_WORDS else
+                f" Under {RELIABLE_WORDS} words it is less reliable."))
 
     except Exception as error:
         return result(
