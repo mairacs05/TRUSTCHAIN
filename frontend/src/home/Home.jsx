@@ -69,7 +69,7 @@ export default function Home() {
         <Reveal className="answers">
           {ANSWERS.map(([name, tone, score, meaning]) => (
             <div key={name}>
-              <Ring score={score} tone={tone} size={116} />
+              <Ring score={score} tone={tone} size={116} time={1600} />
               <h3 className={`c-${tone}`}>{name}</h3>
               <p>{meaning}</p>
             </div>

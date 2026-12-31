@@ -2,24 +2,38 @@ import { useEffect, useRef, useState } from 'react'
 
 const LENGTH = 2 * Math.PI * 44
 
-export function Ring({ score, tone, size = 168 }) {
+// The score counts up from zero when the ring scrolls into view.
+export function Ring({ score, tone, size = 168, time = 900 }) {
+  const ref = useRef(null)
   const [shown, setShown] = useState(0)
   useEffect(() => {
     let frame
-    const start = performance.now()
-    const step = now => {
-      const t = Math.min(1, (now - start) / 900)
-      setShown(Math.round((score ?? 0) * (1 - (1 - t) ** 3)))
-      if (t < 1) frame = requestAnimationFrame(step)
+    const count = () => {
+      const start = performance.now()
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const step = now => {
+        const t = still ? 1 : Math.min(1, Math.max(0, now - start) / time)
+        setShown(Math.round((score ?? 0) * (1 - (1 - t) ** 3)))
+        if (t < 1) frame = requestAnimationFrame(step)
+      }
+      frame = requestAnimationFrame(step)
     }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [score])
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      count()
+    }, { threshold: 0.8 })
+    observer.observe(ref.current)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [score, time])
   return (
-    <div className={`ring t-${tone}`} style={{ '--size': `${size}px` }}>
+    <div ref={ref} className={`ring t-${tone}`} style={{ '--size': `${size}px` }}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="44" />
-        {score != null && (
+        {shown > 0 && (
           <circle className="v" cx="50" cy="50" r="44"
             strokeDasharray={`${(LENGTH * shown) / 100} ${LENGTH}`} />
         )}
