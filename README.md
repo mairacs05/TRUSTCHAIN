@@ -42,6 +42,7 @@ models (about 780 MB) and builds the website. After that it opens
 <http://localhost:8000> directly.
 
 After changing the website code, run `npm run build` in `frontend`.
+The live website does not change by itself. It has to be deployed again.
 
 ## What it checks
 
