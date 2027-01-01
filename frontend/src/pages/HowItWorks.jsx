@@ -1,4 +1,5 @@
 import { Check, X } from 'lucide-react'
+import { ONLINE } from '../audit.js'
 import { Reveal } from '../parts.jsx'
 import Accuracy from './Accuracy.jsx'
 import LiveScan from './LiveScan.jsx'
@@ -30,7 +31,7 @@ export default function HowItWorks() {
     <div className="wrap page">
       <div className="page-head">
         <h1>How it works</h1>
-        <p className="muted">Six steps, all on your own computer.</p>
+        <p className="muted">{ONLINE ? 'Six steps for every file.' : 'Six steps, all on your own computer.'}</p>
       </div>
       <Steps />
 

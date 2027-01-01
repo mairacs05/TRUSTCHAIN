@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { ONLINE } from '../audit.js'
 import { Reveal, Ring } from '../parts.jsx'
 import Checks from './Checks.jsx'
 import Dots from './Dots.jsx'
@@ -80,8 +81,10 @@ export default function Home() {
       <section className="wrap section">
         <Reveal className="closing">
           <div>
-            <h2>Your files stay on your computer.</h2>
-            <p>The AI models run here too. Nothing is sent to the internet.</p>
+            <h2>{ONLINE ? 'Your files are not saved.' : 'Your files stay on your computer.'}</h2>
+            <p>{ONLINE
+              ? 'This online version checks a file on our server and does not store it. Do not upload private files.'
+              : 'The AI models run here too. Nothing is sent to the internet.'}</p>
           </div>
           <Link className="btn" to="/scan">Scan a file</Link>
         </Reveal>

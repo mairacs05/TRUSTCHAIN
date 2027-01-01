@@ -1,16 +1,20 @@
 import { Check, Loader, TriangleAlert, X, FileText, Files, FileArchive, FolderOpen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { scanFile, scanZip, scanBatch } from '../audit.js'
+import { ONLINE, scanFile, scanZip, scanBatch } from '../audit.js'
 import { formatBytes } from '../displayFormat.js'
 import { useResults } from '../results.jsx'
 
 import ScanSettings, { loadPreferences, savePreferences } from '../ScanSettings.jsx'
 
+const MAX_FILE = ONLINE ? '4.5 MB' : '100 MB'
+const MAX_TOTAL = ONLINE ? '4.5 MB in total' : '100 MB each'
+const MAX_ZIP = ONLINE ? '4.5 MB' : '250 MB'
+
 const MODES = {
-  single: { name: 'Single file', icon: FileText, title: 'Drop one file here', button: 'Choose a file', hint: 'Audit one document or image, up to 100 MB' },
-  files: { name: 'Multiple files', icon: Files, title: 'Drop files here', button: 'Choose files', hint: 'PNG, JPG, PDF, DOCX, PPTX or TXT, up to 100 MB each' },
-  zip: { name: 'ZIP archive', icon: FileArchive, title: 'Drop a ZIP here', button: 'Choose a ZIP', hint: 'Up to 250 MB and 200 files' },
+  single: { name: 'Single file', icon: FileText, title: 'Drop one file here', button: 'Choose a file', hint: `Audit one document or image, up to ${MAX_FILE}` },
+  files: { name: 'Multiple files', icon: Files, title: 'Drop files here', button: 'Choose files', hint: `PNG, JPG, PDF, DOCX, PPTX or TXT, up to ${MAX_TOTAL}` },
+  zip: { name: 'ZIP archive', icon: FileArchive, title: 'Drop a ZIP here', button: 'Choose a ZIP', hint: `Up to ${MAX_ZIP} and 200 files` },
   folder: { name: 'Folder', icon: FolderOpen, title: 'Pick a folder to scan', button: 'Choose a folder', hint: 'Every PNG, JPG, PDF, DOCX, PPTX and TXT inside it' },
 }
 

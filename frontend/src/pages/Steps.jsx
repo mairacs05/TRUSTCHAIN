@@ -14,7 +14,7 @@ const STEPS = [
   ['Check the file', 'Wrong types, damaged files and unsafe ZIPs are stopped first.', Photo],
   ['Make a fingerprint', 'SHA-256 turns the file into a code. Any change gives a new code.', Bytes],
   ['Read the signature', 'C2PA shows who signed the file and if it changed later.', () => <Seal broken />],
-  ['Look for AI', 'AI models on this computer study the pixels or the writing.', () => <Pixels columns={24} rows={16} hot />],
+  ['Look for AI', 'AI models study the pixels or the writing.', () => <Pixels columns={24} rows={16} hot />],
   ['Find tool traces', 'Six rules search for names, settings and phrases from AI tools.', Traces],
   ['Give a verdict', 'The evidence becomes a score, with the reasons next to it.', Score],
 ]

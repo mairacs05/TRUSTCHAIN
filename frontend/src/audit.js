@@ -1,5 +1,9 @@
 // Talks to the API, and turns a result into words and colours.
 
+// True on the public website, false when it runs on this computer.
+export const ONLINE = !['localhost', '127.0.0.1'].includes(window.location.hostname)
+const ONLINE_LIMIT = 4.5 * 1000 * 1000
+
 async function post(path, fields) {
   const body = new FormData()
   for (const [key, value] of Object.entries(fields)) {
@@ -7,7 +11,13 @@ async function post(path, fields) {
       for (const item of value) body.append(key, item)
     } else if (value) body.append(key, value)
   }
-  const offline = 'The scanner is not running. Start the Python server and try again.'
+  const size = [...body.values()].reduce((sum, item) => sum + (item.size || 0), 0)
+  if (ONLINE && size > ONLINE_LIMIT) {
+    throw new Error('The online version accepts up to 4.5 MB at a time. Use a smaller file, or run TRUSTCHAIN on your computer.')
+  }
+  const offline = ONLINE
+    ? 'The online scanner did not answer. Wait a minute and try again.'
+    : 'The scanner is not running. Start the Python server and try again.'
   let reply
   try {
     reply = await fetch(path, { method: 'POST', body })
@@ -49,7 +59,7 @@ export async function downloadPdf(results) {
   if (!reply?.ok) {
     throw new Error(reply?.status === 404
       ? 'The scanner was restarted, so this result is gone. Scan the file again to get the PDF.'
-      : 'The PDF could not be made. Check that the Python server is running.')
+      : 'The PDF could not be made. Try again in a minute.')
   }
   saveBlob(await reply.blob(), `trustchain-${baseName(results)}.pdf`)
 }

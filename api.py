@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Thread
 import json
+import os
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +31,11 @@ MAX_BATCH_SIZE = 500 * MEGABYTE
 MAX_ZIP_SIZE = 250 * MEGABYTE
 MAX_REPORT_FILES = 200
 
+# Online, Vercel gives the addresses of this website in these variables.
+ONLINE_HOSTS = [os.environ[name] for name in (
+    "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL",
+) if os.environ.get(name)]
+
 
 def load_models():
     """Load the AI models early, so the first scan is not slow."""
@@ -53,7 +59,7 @@ app = FastAPI(
 # Other websites open in the same browser must not reach this local API.
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+    allowed_hosts=["localhost", "127.0.0.1", "testserver", *ONLINE_HOSTS])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
