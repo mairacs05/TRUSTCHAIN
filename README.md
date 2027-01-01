@@ -4,13 +4,24 @@
 
 **Verify Origin. Assess Content. Explain Risk.**
 
+## Live website
+
+### 🔗 [trustchain-audit.vercel.app](https://trustchain-audit.vercel.app)
+
+We deployed TRUSTCHAIN on Vercel, so you can try it in the browser without
+installing anything. The first scan can take longer while the AI models load.
+The online version accepts up to 4.5 MB at a time. It checks files on the server
+and does not store them. For private or larger files, run it on your own computer.
+
+## About
+
 TRUSTCHAIN is a local-first security auditing platform designed to address digital content authenticity, file integrity, and the risks associated with undisclosed or unauthorized AI usage.
 
 It combines cryptographic fingerprinting, C2PA provenance verification, metadata intelligence, AI content detection, and configurable Shadow-AI policy assessment to provide transparent, evidence-based trust evaluations.
 
 Rather than declaring content authentic or fake based on a single indicator, TRUSTCHAIN combines available security evidence, explains its findings, and highlights potential risks while acknowledging uncertainty.
 
-All file analysis is performed locally, prioritizing privacy, traceability, and explainability.
+When you run it on your own computer, all file analysis is performed locally, prioritizing privacy, traceability, and explainability.
 
 ## Start
 
@@ -92,6 +103,7 @@ Full results: `evaluation/results.json`. To repeat the test:
 ## Project structure
 
     api.py               Web server and API
+    index.py, vercel.json  Settings for the live website
     core/                All checks, scoring and the PDF report
     config/              AI policy, trusted certificates and model weights
     frontend/            React website
