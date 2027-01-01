@@ -10,8 +10,18 @@
 
 We deployed TRUSTCHAIN on Vercel, so you can try it in the browser without
 installing anything. The first scan can take longer while the AI models load.
-The online version accepts up to 4.5 MB at a time. It checks files on the server
-and does not store them. For private or larger files, run it on your own computer.
+
+> **The live website is for small files only, up to 4.5 MB.**
+> For bigger files, run TRUSTCHAIN on your own computer. See [Start](#start).
+
+| | Live website | On your own computer |
+|---|---|---|
+| One file | Up to 4.5 MB | Up to 100 MB |
+| ZIP archive | Up to 4.5 MB | Up to 250 MB |
+| Where files are checked | On the server, not stored | On your computer, nothing is uploaded |
+
+The checks and the scoring are the same in both. Use your own computer for
+private files too.
 
 ## About
 
